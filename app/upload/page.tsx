@@ -12,7 +12,6 @@ export default function UploadPage() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<UploadResult | null>(null);
 
@@ -29,7 +28,6 @@ export default function UploadPage() {
       const body = new FormData();
       body.append("file", file);
       body.append("name", name.trim());
-      body.append("password", password);
 
       const response = await fetch("/api/layers", { method: "POST", body });
       const data = await response.json();
@@ -68,9 +66,6 @@ export default function UploadPage() {
           <label className="upload-label" htmlFor="geojson-name">Nama layer</label>
           <input id="geojson-name" className="upload-input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Vegetasi" maxLength={100} />
 
-          <label className="upload-label" htmlFor="upload-password">Kode akses upload</label>
-          <input id="upload-password" className="upload-input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Masukkan kode akses upload" autoComplete="current-password" required />
-
           <input ref={inputRef} className="upload-file-input" id="geojson-file" type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setResult(null); }} />
           <label className="upload-dropzone" htmlFor="geojson-file">
             <CloudUpload size={34} />
@@ -85,7 +80,7 @@ export default function UploadPage() {
             </div>
           )}
 
-          <button className="upload-submit" type="submit" disabled={loading || !file || !password}>
+          <button className="upload-submit" type="submit" disabled={loading || !file}>
             {loading ? <><LoaderCircle className="upload-spinner" size={19} /> Mengunggah...</> : <><Upload size={19} /> Upload ke SIGELORA</>}
           </button>
         </form>
