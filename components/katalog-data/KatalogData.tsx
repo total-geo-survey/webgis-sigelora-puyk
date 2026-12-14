@@ -65,7 +65,7 @@ export default function KatalogDataPage() {
 
   return (
     <main className={styles["catalog-page"]}>
-      <BrandHeader />
+      <BrandHeader active="catalog" />
       <section className={styles["catalog-shell"]}>
         <div className={styles["catalog-intro"]}>
           <div className={styles["catalog-eyebrow"]}><span>✦</span> DELH · JALAN KOTA YOGYAKARTA</div>
