@@ -1284,7 +1284,7 @@ export default function MapClient() {
       )}
       </div>
 
-      <div className={styles.basemap-switch}>
+      <div className={styles["basemap-switch"]}>
         {basemapOptions.map((option) => (
           <button
             type="button"
