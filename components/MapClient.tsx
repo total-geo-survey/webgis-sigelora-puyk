@@ -41,7 +41,12 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Atribut Jalan",
     ids: [
-      "cermin_jalan", "high_mes_tower", "kamera_pengawas", "lampu_jalan", "lampu_lalu_lintas", "rambu_lalu_lintas",
+      "cermin_jalan",
+      "high_mes_tower",
+      "kamera_pengawas",
+      "lampu_jalan",
+      "lampu_lalu_lintas",
+      "rambu_lalu_lintas",
     ],
   },
   {
@@ -59,13 +64,18 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan Fiber Optik",
     ids: [
-      "kabel_fiber_optik", "manhole_fiber_optik", "tiang_fiber_optik",
+      "kabel_fiber_optik",
+      "manhole_fiber_optik",
+      "tiang_fiber_optik",
     ],
   },
   {
     title: "Jaringan IPAL",
     ids: [
-      "manhole_saluran_air_limbah", "pipa_glontor", "pipa_induk", "pipa_lateral",
+      "manhole_saluran_air_limbah",
+      "pipa_glontor",
+      "pipa_induk",
+      "pipa_lateral",
     ],
   },
   {
@@ -75,7 +85,11 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan Listrik",
     ids: [
-      "jaringan_kabel_listrik_tegangan_menengah", "jaringan_kabel_listrik_tegangan_rendah", "rumah_kabel", "trafo_listrik","tiang_listrik",
+      "jaringan_kabel_listrik_tegangan_menengah",
+      "jaringan_kabel_listrik_tegangan_rendah",
+      "rumah_kabel",
+      "trafo_listrik",
+      "tiang_listrik",
     ],
   },
   {
@@ -89,7 +103,11 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Batas Administrasi",
     ids: [
-      "batas_administrasi_kampung", "batas_administrasi_kelurahan", "batas_administrasi_kemantren", "batas_administrasi_kota", "batas_administrasi_rw",
+      "batas_administrasi_kampung",
+      "batas_administrasi_kelurahan",
+      "batas_administrasi_kemantren",
+      "batas_administrasi_kota",
+      "batas_administrasi_rw",
     ],
   },
 ];
@@ -119,6 +137,81 @@ const basemapOptions: { id: BasemapType; label: string }[] = [
   { id: "satellite", label: "Satelit" },
 ];
 
+const layerColors: Record<string, string> = {
+  batas_administrasi_kota: "#E6FF00",
+  batas_administrasi_kemantren: "#00D4FF",
+  batas_administrasi_kelurahan: "#FFB000",
+  batas_administrasi_kampung: "#FF65C3",
+  batas_administrasi_rw: "#FFFFFF",
+  jaringan_pdam: "#168BFF",
+  saluran_air_hujan: "#00B7FF",
+  manhole_drainase: "#FF8A00",
+  inlet: "#00E0C6",
+  jalan_inspeksi: "#FFD43B",
+  trotoar: "#F472B6",
+  rumija: "#A78BFA",
+  titik_talud_sungai: "#00C2A8",
+  talud_code: "#38BDF8",
+};
+
+const getLayerColor = (id: string) => layerColors[id] || "#16A085";
+
+type LegendGeometry = "point" | "line" | "polygon";
+
+const getGeometryType = (geojson: any): LegendGeometry => {
+  const geometry = geojson?.features?.find(
+    (feature: any) => feature?.geometry?.type
+  )?.geometry?.type;
+
+  if (geometry === "Point" || geometry === "MultiPoint") return "point";
+  if (geometry === "LineString" || geometry === "MultiLineString") return "line";
+  return "polygon";
+};
+
+const escapePopupHTML = (value: unknown) =>
+  String(value ?? "-").replace(/[&<>\"']/g, (char) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '\"': "&quot;",
+      "'": "&#039;",
+    };
+    return entities[char];
+  });
+
+const formatAttributeValue = (value: unknown) => {
+  if (value === null || value === undefined || value === "") return "-";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
+const createPopupContent = (
+  properties: Record<string, unknown> | null | undefined,
+  layerLabel: string
+) => {
+  const entries = Object.entries(properties || {});
+  const rows = entries.length
+    ? entries.map(([key, value]) => `
+        <div class="sigelora-popup__row">
+          <span class="sigelora-popup__key">${escapePopupHTML(key.replace(/_/g, " "))}</span>
+          <strong class="sigelora-popup__value">${escapePopupHTML(formatAttributeValue(value))}</strong>
+        </div>
+      `).join("")
+    : '<div class="sigelora-popup__empty">Tidak ada atribut pada objek ini.</div>';
+
+  return `
+    <div class="sigelora-popup__inner">
+      <div class="sigelora-popup__header">
+        <span class="sigelora-popup__eyebrow">INFORMASI OBJEK</span>
+        <div class="sigelora-popup__title">${escapePopupHTML(layerLabel)}</div>
+        <div class="sigelora-popup__subtitle">${entries.length} informasi atribut</div>
+      </div>
+      <div class="sigelora-popup__body">${rows}</div>
+    </div>
+  `;
+};
+
 export default function MapClient() {
   const mapRef = useRef<Leaflet.Map | null>(null);
   const baseLayersRef = useRef<Record<string, Leaflet.Layer>>({});
@@ -134,6 +227,7 @@ export default function MapClient() {
   ]);
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(initialEnabled);
+  const [legendGeometry, setLegendGeometry] = useState<Record<string, LegendGeometry>>({});
   const [basemap, setBasemap] = useState<BasemapType>("osm");
   const [layerSearch, setLayerSearch] = useState("");
   const [locationSearch, setLocationSearch] = useState("");
@@ -193,13 +287,14 @@ export default function MapClient() {
           }
         );
 
-        const ortho = L.tileLayer(
-          "https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/{z}/{x}/{y}.png",
-          {
-            maxZoom: 22,
-            attribution: "Ortofoto Kota Yogyakarta",
-          }
-        );
+        const orthoUrl = process.env.NEXT_PUBLIC_ORTHO_TILE_URL;
+
+        const ortho = orthoUrl
+          ? L.tileLayer("https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/%7Bz%7D/%7Bx%7D/%7By%7D.png", {
+              maxZoom: 22,
+              attribution: "Ortofoto Kota Yogyakarta",
+            })
+          : null;
 
         baseLayersRef.current = {
           osm,
@@ -327,24 +422,10 @@ export default function MapClient() {
 
       if (!mapRef.current || mapRef.current !== map) return;
 
-      const colors: Record<string, string> = {
-        batas_administrasi_kota: "#E6FF00",
-        batas_administrasi_kemantren: "#00D4FF",
-        batas_administrasi_kelurahan: "#FFB000",
-        batas_administrasi_kampung: "#FF65C3",
-        batas_administrasi_rw: "#FFFFFF",
-        jaringan_pdam: "#168BFF",
-        saluran_air_hujan: "#00B7FF",
-        manhole_drainase: "#FF8A00",
-        inlet: "#00E0C6",
-        jalan_inspeksi: "#FFD43B",
-        trotoar: "#F472B6",
-        rumija: "#A78BFA",
-        titik_talud_sungai: "#00C2A8",
-        talud_code: "#38BDF8",
-      };
+      const color = getLayerColor(id);
+      const geometryType = getGeometryType(geojson);
+      setLegendGeometry((prev) => ({ ...prev, [id]: geometryType }));
 
-      const color = colors[id] || "#16A085";
       const layer = L.geoJSON(geojson, {
         style: () => ({
           color,
@@ -361,6 +442,20 @@ export default function MapClient() {
             fillColor: color,
             fillOpacity: 1,
           }),
+        onEachFeature: (feature, featureLayer) => {
+          featureLayer.bindPopup(
+            createPopupContent(feature.properties, asset.label),
+            {
+              maxWidth: 360,
+              minWidth: 220,
+              maxHeight: 320,
+              autoPan: true,
+              keepInView: true,
+              autoPanPadding: [20, 20],
+              className: "sigelora-feature-popup",
+            }
+          );
+        },
       });
 
       dataLayersRef.current[id] = layer;
@@ -450,6 +545,17 @@ export default function MapClient() {
       document.exitFullscreen?.();
     }
   };
+
+  const activeLegendItems = groups.flatMap((group) =>
+    group.items
+      .filter((item) => enabled[item.id])
+      .map((item) => ({
+        id: item.id,
+        label: item.label,
+        color: getLayerColor(item.id),
+        geometry: legendGeometry[item.id] || "polygon",
+      }))
+  );
 
   return (
     <section className="map-workspace">
@@ -642,24 +748,23 @@ export default function MapClient() {
         </div>
       </aside>
 
-      <div className="map-legend">
-        <strong>LEGENDA PETA</strong>
-
-        <div>
-          <i className="legend-line road" />
-          Ruas Jalan Evaluasi
+      {activeLegendItems.length > 0 && (
+        <div className="map-legend" aria-label="Legenda layer aktif">
+          <strong>LEGENDA PETA</strong>
+          {activeLegendItems.map((item) => (
+            <div className="legend-item" key={item.id}>
+              <i
+                className={`legend-symbol ${item.geometry}`}
+                style={{
+                  backgroundColor: item.color,
+                  borderColor: item.color,
+                }}
+              />
+              <span>{item.label}</span>
+            </div>
+          ))}
         </div>
-
-        <div>
-          <i className="legend-line boundary" />
-          Batas Administrasi
-        </div>
-
-        <div>
-          <i className="legend-dot survey" />
-          Titik Survei
-        </div>
-      </div>
+      )}
 
       {!mapReady && (
         <div className="map-loading">
