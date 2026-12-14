@@ -1229,9 +1229,12 @@ export default function MapClient() {
           <strong
             style={{
               display: "block",
+              flex: "0 0 auto",
+              flexShrink: 0,
               margin: "0 0 10px",
-              padding: 0,
-              lineHeight: 1.5,
+              padding: "2px 0 0",
+              lineHeight: 1.6,
+              minHeight: "18px",
               overflow: "visible",
             }}
           >
