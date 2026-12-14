@@ -826,6 +826,15 @@ export default function MapClient() {
         />
 
         <button
+          type="submit"
+          title="Cari data"
+          aria-label="Cari data"
+          disabled={searching}
+        >
+          <Search size={18} />
+        </button>
+
+        <button
           type="button"
           title="Posisi Pengguna"
           onClick={goToUserLocation}
@@ -835,10 +844,26 @@ export default function MapClient() {
       </form>
 
       {(searching || searchResults.length > 0 || searchMessage) && (
-        <div className="map-search-results">
-          {searching && <div className="map-search-status">Mencari data GeoJSON…</div>}
+        <div
+          className="map-search-results"
+          style={{
+            position: "absolute",
+            top: 64,
+            left: 16,
+            zIndex: 1200,
+            width: "min(560px, calc(100% - 32px))",
+            maxHeight: 320,
+            overflowY: "auto",
+            background: "#FFFFFF",
+            border: "1px solid #DCE7DF",
+            borderRadius: 14,
+            boxShadow: "0 8px 28px rgba(20, 50, 35, 0.16)",
+            padding: 8,
+          }}
+        >
+          {searching && <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>Mencari data GeoJSON…</div>}
           {!searching && searchMessage && (
-            <div className="map-search-status">{searchMessage}</div>
+            <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>{searchMessage}</div>
           )}
           {!searching && searchResults.map((result, index) => (
             <button
@@ -846,9 +871,23 @@ export default function MapClient() {
               className="map-search-result"
               key={`${result.layerId}-${index}`}
               onClick={() => selectSearchResult(result)}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+                width: "100%",
+                gap: 4,
+                padding: "10px 12px",
+                border: 0,
+                borderRadius: 9,
+                background: "#FFFFFF",
+                color: "#173B2E",
+                textAlign: "left",
+                cursor: "pointer",
+              }}
             >
               <strong>{result.title}</strong>
-              <span>
+              <span style={{ color: "#718078", fontSize: 12 }}>
                 {result.layerLabel}
                 {result.subtitle ? ` • ${result.subtitle}` : ""}
               </span>
@@ -1027,8 +1066,18 @@ export default function MapClient() {
               <i
                 className={`legend-symbol ${item.geometry}`}
                 style={{
-                  backgroundColor: item.color,
-                  borderColor: item.color,
+                  display: "inline-block",
+                  flex: "0 0 18px",
+                  width: item.geometry === "line" ? 22 : 14,
+                  height: item.geometry === "line" ? 4 : 14,
+                  marginRight: 9,
+                  backgroundColor: item.geometry === "line" ? item.color : item.color,
+                  border: `2px solid ${item.color}`,
+                  borderRadius:
+                    item.geometry === "point" ? "50%" :
+                    item.geometry === "line" ? 2 : 1,
+                  transform: item.geometry === "line" ? "none" : "none",
+                  boxSizing: "border-box",
                 }}
               />
               <span>{item.label}</span>
