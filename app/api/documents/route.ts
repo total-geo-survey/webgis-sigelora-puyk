@@ -57,52 +57,46 @@ const safeDecode = (value?: string) => {
 // DETEKSI KATEGORI OTOMATIS
 // ==========================================
 
-function detectCategory(key: string): string {
-  const text = key
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[_-]+/g, " ");
 
-  // 1. Kesehatan
+function detectCategory(filename: string): string {
+  const name = filename.toLowerCase();
+
   if (
-    /kesehatan|puskesmas|rumah sakit|profil kesehatan|posyandu|sanitasi kesehatan/.test(
-      text
-    )
+    /buku profil kesehatan|kesehatan/.test(name)
   ) {
     return "Kesehatan";
   }
 
-  // 2. Transportasi
   if (
-    /kecelakaan|lalu lintas|lalulintas|transportasi|angkutan|volume lalu lintas|traffic/.test(
-      text
-    )
+    /kecelakaan|transportasi|sk jalan|jalan kota/.test(name)
   ) {
     return "Transportasi";
   }
 
-  // 3. Lingkungan
   if (
-    /slhd|lingkungan|kualitas air|kualitas udara|udara ambien|air limbah|pencemaran|emisi|limbah/.test(
-      text
-    )
+    /slhd|lingkungan|kualitas air|kualitas udara/.test(name)
   ) {
     return "Lingkungan";
   }
 
-  // 4. Statistik dan Kependudukan
   if (
-    /kependudukan|kota yogyakarta dalam angka|dalam angka|statistik|jumlah penduduk|demografi|sensus/.test(
-      text
-    )
+    /das|daerah aliran sungai|geologi|hidrologi|topografi|sumber daya alam|saluran air hujan|saluran air limbah/.test(name)
+  ) {
+    return "SDA & Kondisi Fisik Wilayah";
+  }
+
+  if (
+    /kota yogyakarta dalam angka|statistik|kependudukan/.test(name)
   ) {
     return "Statistik & Kependudukan";
   }
 
-  // 5. Dokumen yang tidak terdeteksi
-  // otomatis masuk kategori referensi.
-  // Tidak ada deteksi Peta & Data Spasial di API ini.
+  if (
+    /rtrw|rdtr|perencanaan/.test(name)
+  ) {
+    return "Perencanaan";
+  }
+
   return DEFAULT_CATEGORY;
 }
 
