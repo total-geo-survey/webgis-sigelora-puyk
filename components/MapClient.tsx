@@ -392,10 +392,29 @@ export default function MapClient() {
   const [loadingLayers, setLoadingLayers] = useState<Record<string, boolean>>({});
   const [basemapMessage, setBasemapMessage] = useState("");
   const [uploadedLayers, setUploadedLayers] = useState<UploadedLayer[]>([]);
-  const [requestedLayerId, setRequestedLayerId] = useState<string | null>(null);
+  const [requestedLayerIds, setRequestedLayerIds] = useState<string[]>([]);
 
+  // Baca pilihan layer dari URL (prioritas) atau pilihan terakhir di Katalog Data Spasial.
   useEffect(() => {
-    setRequestedLayerId(new URLSearchParams(window.location.search).get("layer"));
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("layers") || params.get("layer");
+    let ids = fromUrl
+      ? fromUrl.split(",").map((id) => id.trim()).filter(Boolean)
+      : [];
+
+    if (ids.length === 0) {
+      try {
+        const saved = window.localStorage.getItem("sigelora-selected-layers");
+        const parsed: unknown = saved ? JSON.parse(saved) : [];
+        if (Array.isArray(parsed)) {
+          ids = parsed.filter((item): item is string => typeof item === "string");
+        }
+      } catch (error) {
+        console.error("Gagal membaca pilihan layer dari katalog:", error);
+      }
+    }
+
+    setRequestedLayerIds(Array.from(new Set(ids)));
   }, []);
 
   useEffect(() => {
@@ -669,13 +688,16 @@ export default function MapClient() {
   };
 
   useEffect(() => {
-    if (!mapReady || !requestedLayerId) return;
-    if (autoOpenedLayerRef.current[requestedLayerId]) return;
-    if (!uploadedLayers.some((item) => item.id === requestedLayerId)) return;
+    if (!mapReady || requestedLayerIds.length === 0 || uploadedLayers.length === 0) return;
 
-    autoOpenedLayerRef.current[requestedLayerId] = true;
-    void toggleLayer(requestedLayerId);
-  }, [mapReady, requestedLayerId, uploadedLayers]);
+    requestedLayerIds.forEach((id) => {
+      if (autoOpenedLayerRef.current[id]) return;
+      if (!uploadedLayers.some((item) => item.id === id)) return;
+
+      autoOpenedLayerRef.current[id] = true;
+      void toggleLayer(id);
+    });
+  }, [mapReady, requestedLayerIds, uploadedLayers]);
 
   const toggleGroup = (title: string) => {
     setOpenGroups((prev) =>
@@ -685,21 +707,10 @@ export default function MapClient() {
     );
   };
 
-  const allGroups = useMemo<LayerGroup[]>(() => {
-    const dynamicItems: LayerItem[] = uploadedLayers.map((item) => ({
-      id: item.id,
-      label: item.label,
-      color: getLayerColor(item.id),
-    }));
-
-    return dynamicItems.length
-      ? [...groups, { title: "Data Tambahan", items: dynamicItems }]
-      : groups;
-  }, [uploadedLayers]);
-
+  // Sidebar hanya menampilkan layer bawaan. Layer unggahan dipilih melalui Katalog Data Spasial.
   const filteredGroups = useMemo(
     () =>
-      allGroups
+      groups
         .map((group) => ({
           ...group,
           items: group.items.filter((item) =>
@@ -707,7 +718,7 @@ export default function MapClient() {
           ),
         }))
         .filter((group) => group.items.length > 0),
-    [allGroups, layerSearch]
+    [layerSearch]
   );
 
   const zoom = (delta: number) => {
@@ -947,20 +958,34 @@ export default function MapClient() {
     }
   };
 
-  const activeLegendItems = allGroups.flatMap((group) =>
-    group.items
+  const activeLegendItems = [
+    ...groups.flatMap((group) =>
+      group.items
+        .filter((item) => enabled[item.id])
+        .map((item) => ({
+          id: item.id,
+          label: item.label,
+          color: getLayerColor(item.id),
+          geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
+          symbolStyle: getLayerSymbolStyle(
+            item.id,
+            legendGeometry[item.id] || "polygon"
+          ),
+        }))
+    ),
+    ...uploadedLayers
       .filter((item) => enabled[item.id])
       .map((item) => ({
         id: item.id,
         label: item.label,
         color: getLayerColor(item.id),
-        geometry: legendGeometry[item.id] || "polygon",
+        geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
         symbolStyle: getLayerSymbolStyle(
           item.id,
           legendGeometry[item.id] || "polygon"
         ),
-      }))
-  );
+      })),
+  ];
 
   return (
     <section className="map-workspace">
