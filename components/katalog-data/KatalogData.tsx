@@ -34,14 +34,54 @@ export default function KatalogDataPage() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  useEffect(() => {
-    let active = true;
-    fetch("/api/documents", { cache: "no-store" })
-      .then(async (res) => { const data = await res.json(); if (!res.ok || !data.success) throw new Error(data.message || "Gagal memuat dokumen"); return data.documents as DocumentItem[]; })
-      .then((items) => { if (active) setDocuments(items.map((item, index) => ({ ...item, id: index + 1 }))); })
-      .catch((err) => { if (active) setLoadError(err instanceof Error ? err.message : "Gagal memuat katalog."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+   useEffect(() => {
+    const controller = new AbortController();
+  
+    async function loadDocuments() {
+      try {
+        setLoading(true);
+        setLoadError("");
+  
+        const response = await fetch("/api/documents", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+  
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil data (${response.status})`);
+        }
+  
+        const data = await response.json();
+  
+        if (!data.success || !Array.isArray(data.documents)) {
+          throw new Error(data.message || "Format data katalog tidak valid.");
+        }
+  
+        setDocuments(
+          data.documents.map((item: DocumentItem, index: number) => ({
+            ...item,
+            id: index + 1,
+          }))
+        );
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+  
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "Gagal memuat katalog dokumen."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+  
+    loadDocuments();
+  
+    return () => controller.abort();
   }, []);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Semua kategori");
