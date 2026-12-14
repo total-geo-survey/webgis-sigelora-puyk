@@ -83,22 +83,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const uploadPassword = process.env.R2_UPLOAD_PASSWORD;
-    if (!uploadPassword) {
-      return NextResponse.json(
-        { success: false, message: "R2_UPLOAD_PASSWORD belum diatur di environment variables." },
-        { status: 503 }
-      );
-    }
-
     const formData = await request.formData();
-    const submittedPassword = String(formData.get("password") ?? "");
-    if (submittedPassword !== uploadPassword) {
-      return NextResponse.json(
-        { success: false, message: "Kode akses upload salah." },
-        { status: 401 }
-      );
-    }
     const file = formData.get("file");
     const requestedName = String(formData.get("name") ?? "").trim();
 
