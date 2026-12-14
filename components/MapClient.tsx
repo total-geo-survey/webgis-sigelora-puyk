@@ -18,9 +18,10 @@ import {
 import type * as Leaflet from "leaflet";
 import type { Feature, FeatureCollection } from "geojson";
 import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
-import styles from "./MapClient.module.css";\nimport "leaflet/dist/leaflet.css";
-import "maplibre-gl/dist/maplibre-gl.css";
 
+import styles from "./MapClient.module.css";
+import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 type LayerItem = {
   id: string;
   label: string;
