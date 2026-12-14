@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
+  X,
   Crosshair,
   Maximize,
   Layers,
@@ -710,6 +711,33 @@ export default function MapClient() {
     }
   };
 
+  useEffect(() => {
+    const query = locationSearch.trim();
+
+    if (!query) {
+      setSearchResults([]);
+      setSearchMessage("");
+      setSearching(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void searchLocation();
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [locationSearch]);
+
+  const clearLocationSearch = () => {
+    setLocationSearch("");
+    setSearchResults([]);
+    setSearchMessage("");
+    if (searchHighlightRef.current && mapRef.current) {
+      mapRef.current.removeLayer(searchHighlightRef.current);
+      searchHighlightRef.current = null;
+    }
+  };
+
   const selectSearchResult = (result: LocalSearchResult) => {
     const map = mapRef.current;
     const L = leafletRef.current;
@@ -748,7 +776,6 @@ export default function MapClient() {
       map.fitBounds(bounds, { padding: [50, 50], maxZoom: 18, animate: true });
     }
 
-    setLocationSearch(result.title);
     setSearchResults([]);
     setSearchMessage(
       `${result.layerLabel}${result.subtitle ? ` • ${result.subtitle}` : ""}`
@@ -811,10 +838,7 @@ export default function MapClient() {
 
       <form
         className="map-search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          searchLocation();
-        }}
+        onSubmit={(event) => event.preventDefault()}
       >
         <Search size={19} />
 
@@ -822,21 +846,23 @@ export default function MapClient() {
           value={locationSearch}
           onChange={(event) => setLocationSearch(event.target.value)}
           placeholder="Cari nama jalan, kelurahan, atau kemantren..."
-          aria-label="Cari lokasi atau ruas jalan"
+          aria-label="Cari nama jalan, kelurahan, atau kemantren"
         />
 
         <button
-          type="submit"
-          title="Cari data"
-          aria-label="Cari data"
-          disabled={searching}
+          type="button"
+          title="Hapus pencarian"
+          aria-label="Hapus pencarian"
+          onClick={clearLocationSearch}
+          disabled={!locationSearch && !searchResults.length && !searchMessage}
         >
-          <Search size={18} />
+          <X size={18} />
         </button>
 
         <button
           type="button"
           title="Posisi Pengguna"
+          aria-label="Posisi Pengguna"
           onClick={goToUserLocation}
         >
           <Crosshair size={19} />
