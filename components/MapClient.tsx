@@ -1412,43 +1412,59 @@ export default function MapClient() {
                 overflow: "visible",
               }}
             >
-              <i
-                className={`legend-symbol ${item.geometry}`}
+              <svg
+                aria-hidden="true"
+                width={24}
+                height={20}
+                viewBox="0 0 24 20"
                 style={{
                   display: "block",
-                  flex: item.geometry === "line" ? "0 0 22px" : "0 0 16px",
+                  flex: "0 0 24px",
+                  width: 24,
+                  minWidth: 24,
+                  height: 20,
                   flexShrink: 0,
-                  width: item.geometry === "line" ? 22 : 16,
-                  minWidth: item.geometry === "line" ? 22 : 16,
-                  maxWidth: item.geometry === "line" ? 22 : 16,
-                  height: item.geometry === "line" ? 0 : 16,
-                  minHeight: item.geometry === "line" ? 0 : 16,
-                  alignSelf: "center",
-                  marginLeft: 1,
-                  marginRight: 10,
                   overflow: "visible",
-                  backgroundColor:
-                    item.geometry === "line"
-                      ? "transparent"
-                      : hexToRgba(
-                          item.symbolStyle.color,
-                          item.geometry === "point"
-                            ? item.symbolStyle.pointFillOpacity
-                            : item.symbolStyle.polygonFillOpacity
-                        ),
-                  border:
-                    item.geometry === "line"
-                      ? "none"
-                      : `${item.geometry === "point" ? item.symbolStyle.pointWeight : item.symbolStyle.polygonWeight}px solid ${item.symbolStyle.color}`,
-                  borderTop:
-                    item.geometry === "line"
-                      ? `${item.symbolStyle.lineWeight}px solid ${item.symbolStyle.color}`
-                      : undefined,
-                  borderRadius: item.geometry === "point" ? "50%" : 1,
-                  boxSizing: "border-box",
-                  position: "relative",
+                  marginRight: 10,
                 }}
-              />
+              >
+                {item.geometry === "line" ? (
+                  <line
+                    x1="1"
+                    y1="10"
+                    x2="23"
+                    y2="10"
+                    stroke={item.symbolStyle.color}
+                    strokeWidth={Math.max(2, item.symbolStyle.lineWeight)}
+                    strokeLinecap="round"
+                  />
+                ) : item.geometry === "point" ? (
+                  <circle
+                    cx="12"
+                    cy="10"
+                    r="6"
+                    fill={hexToRgba(
+                      item.symbolStyle.color,
+                      item.symbolStyle.pointFillOpacity
+                    )}
+                    stroke={item.symbolStyle.color}
+                    strokeWidth={Math.max(1, item.symbolStyle.pointWeight)}
+                  />
+                ) : (
+                  <rect
+                    x="5"
+                    y="3"
+                    width="14"
+                    height="14"
+                    fill={hexToRgba(
+                      item.symbolStyle.color,
+                      item.symbolStyle.polygonFillOpacity
+                    )}
+                    stroke={item.symbolStyle.color}
+                    strokeWidth={Math.max(1, item.symbolStyle.polygonWeight)}
+                  />
+                )}
+              </svg>
               <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{item.label}</span>
             </div>
           ))}
