@@ -193,7 +193,7 @@ const layerColors: Record<string, string> = {
 
   // JARINGAN JALAN
   jalan_kampung: "#B45309",
-  jalan_kota: "#FFFFFF",
+  jalan_kota: "#FF8A00",
   jalan_lingkungan: "#D4D4D8",
   jalan_inspeksi: "#FFD43B",
   jalur_pemandu: "#BEF264",
@@ -220,7 +220,7 @@ const layerColors: Record<string, string> = {
   batas_administrasi_kelurahan: "#FFB000",
   batas_administrasi_kemantren: "#00D4FF",
   batas_administrasi_kota: "#E6FF00",
-  batas_administrasi_rw: "#F5F5F5",
+  batas_administrasi_rw: "#B6FF00",
 };
 
 // Warna fallback konsisten untuk layer tambahan yang belum terdaftar di atas.
@@ -269,7 +269,7 @@ const groups: LayerGroup[] = layerGroups.map((group) => ({
       {
         id: asset.id,
         label: asset.label,
-        // Warna ikon di sidebar tetap menggunakan warna semula.
+        // Warna simbol di sidebar tetap menggunakan warna semula.
         color: "#16A085",
       },
     ];
@@ -467,11 +467,8 @@ export default function MapClient() {
   const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [openGroups, setOpenGroups] = useState<string[]>([
-    "Bangunan",
-    "Atribut Jalan",
-    "Batas Administrasi",
-  ]);
+  // Semua kategori layer tertutup saat halaman peta pertama kali dibuka.
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(initialEnabled);
   const [legendGeometry, setLegendGeometry] = useState<Record<string, LegendGeometry>>({});
