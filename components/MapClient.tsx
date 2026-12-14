@@ -137,22 +137,6 @@ const layerGroups: { title: string; ids: string[] }[] = [
   },
 ];
 
-const groups: LayerGroup[] = layerGroups.map((group) => ({
-  title: group.title,
-  items: group.ids.flatMap((id): LayerItem[] => {
-    const asset = r2LayerAssets.find((item) => item.id === id);
-
-    if (!asset) return [];
-
-    return [
-      {
-        id: asset.id,
-        label: asset.label,
-        color: "#16A085",
-      },
-    ];
-  }),
-}));
 
 const initialEnabled: Record<string, boolean> = {};
 
@@ -165,23 +149,131 @@ const basemapOptions: { id: BasemapType; label: string }[] = [
 const ORTHO_MIN_ZOOM = 18;
 
 const layerColors: Record<string, string> = {
-  batas_administrasi_kota: "#E6FF00",
-  batas_administrasi_kemantren: "#00D4FF",
-  batas_administrasi_kelurahan: "#FFB000",
-  batas_administrasi_kampung: "#FF65C3",
-  batas_administrasi_rw: "#FFFFFF",
-  jaringan_pdam: "#168BFF",
-  saluran_air_hujan: "#00B7FF",
-  manhole_drainase: "#FF8A00",
-  inlet: "#00E0C6",
+  // BANGUNAN
+  kawasan_kumuh: "#FF4D6D",
+  pembangunan_gedung: "#A855F7",
+
+  // ATRIBUT JALAN
+  cermin_jalan: "#F97316",
+  high_mes_tower: "#E879F9",
+  kamera_pengawas: "#94A3B8",
+  lampu_jalan: "#FACC15",
+  lampu_lalu_lintas: "#EF4444",
+  rambu_lalu_lintas: "#22C55E",
+
+  // HALTE
+  titik_halte: "#06B6D4",
+  jalur_halte_trans: "#D946EF",
+
+  // INFRASTRUKTUR PENDUKUNG
+  hidran: "#DC2626",
+  papan_tanah_negara: "#84CC16",
+  rantai_pasok: "#FB923C",
+  reklame: "#C084FC",
+  titik_bench_mark: "#64748B",
+
+  // JARINGAN DRAINASE
+  inlet: "#00E5FF",
+  manhole_drainase: "#FF8C42",
+  saluran_air_hujan: "#168BFF",
+  sumur_resapan: "#2DD4BF",
+  zona_drainase: "#6366F1",
+
+  // JARINGAN FIBER OPTIK
+  kabel_fiber_optik: "#FF00A8",
+  manhole_fiber_optik: "#A3E635",
+  tiang_fiber_optik: "#F472B6",
+
+  // JARINGAN IPAL
+  manhole_saluran_air_limbah: "#8B5CF6",
+  pipa_glontor: "#14B8A6",
+  pipa_induk: "#F59E0B",
+  pipa_lateral: "#EC4899",
+
+  // JARINGAN JALAN
+  jalan_kampung: "#B45309",
+  jalan_kota: "#FFFFFF",
+  jalan_lingkungan: "#D4D4D8",
   jalan_inspeksi: "#FFD43B",
-  trotoar: "#F472B6",
+  jalur_pemandu: "#BEF264",
+  jembatan: "#E11D48",
   rumija: "#A78BFA",
+  trotoar: "#FCA5A5",
+
+  // JARINGAN LISTRIK
+  jaringan_kabel_listrik_tegangan_menengah: "#FDE047",
+  jaringan_kabel_listrik_tegangan_rendah: "#FB7185",
+  rumah_kabel: "#7C3AED",
+  trafo_listrik: "#65A30D",
+  tiang_listrik: "#0EA5E9",
+
+  // JARINGAN PDAM
+  jaringan_pdam: "#2563EB",
+
+  // SUNGAI
   titik_talud_sungai: "#00C2A8",
   talud_code: "#38BDF8",
+
+  // BATAS ADMINISTRASI
+  batas_administrasi_kampung: "#FF65C3",
+  batas_administrasi_kelurahan: "#FFB000",
+  batas_administrasi_kemantren: "#00D4FF",
+  batas_administrasi_kota: "#E6FF00",
+  batas_administrasi_rw: "#F5F5F5",
 };
 
-const getLayerColor = (id: string) => layerColors[id] || "#16A085";
+// Warna fallback konsisten untuk layer tambahan yang belum terdaftar di atas.
+// Warna dibuat dari ID layer agar tidak semuanya memakai satu warna default.
+const getLayerColor = (id: string) => {
+  const predefinedColor = layerColors[id];
+  if (predefinedColor) return predefinedColor;
+
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
+  }
+
+  const hue = hash % 360;
+  const saturation = 0.82;
+  const lightness = 0.58;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const section = hue / 60;
+  const secondary = chroma * (1 - Math.abs((section % 2) - 1));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+
+  if (section < 1) [red, green, blue] = [chroma, secondary, 0];
+  else if (section < 2) [red, green, blue] = [secondary, chroma, 0];
+  else if (section < 3) [red, green, blue] = [0, chroma, secondary];
+  else if (section < 4) [red, green, blue] = [0, secondary, chroma];
+  else if (section < 5) [red, green, blue] = [secondary, 0, chroma];
+  else [red, green, blue] = [chroma, 0, secondary];
+
+  const offset = lightness - chroma / 2;
+  const toHex = (value: number) =>
+    Math.round((value + offset) * 255).toString(16).padStart(2, "0");
+
+  return `#${toHex(red)}${toHex(green)}${toHex(blue)}`;
+};
+
+const groups: LayerGroup[] = layerGroups.map((group) => ({
+  title: group.title,
+  items: group.ids.flatMap((id): LayerItem[] => {
+    const asset = r2LayerAssets.find((item) => item.id === id);
+
+    if (!asset) return [];
+
+    return [
+      {
+        id: asset.id,
+        label: asset.label,
+        // Warna ikon di sidebar tetap menggunakan warna semula.
+        color: "#16A085",
+      },
+    ];
+  }),
+}));
 
 type LegendGeometry = "point" | "line" | "polygon";
 
