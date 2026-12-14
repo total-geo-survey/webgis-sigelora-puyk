@@ -351,7 +351,7 @@
   position: absolute;
   z-index: 500;
   right: 16px;
-  bottom: 22px;
+  bottom: 30px;
   left: auto;
   min-width: 205px;
   max-width: calc(100% - 32px);
