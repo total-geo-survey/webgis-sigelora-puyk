@@ -163,7 +163,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   margin-bottom: 16px;
 
@@ -222,6 +222,7 @@
   border-radius: 18px;
   background: #e9f6e5;
   color: #163b2a;
+  font-size: 14px;
   font-weight: 800;
   text-align: left;
 
@@ -245,7 +246,7 @@
   align-items: center;
   gap: 10px;
   min-height: 31px;
-  font-size: 13px;
+  font-size: 12px;
   color: #203a30;
 
 }
