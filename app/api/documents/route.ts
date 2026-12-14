@@ -13,40 +13,136 @@ const CATEGORIES = new Set([
 ]);
 const slug = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "dokumen";
 
+
 export async function GET() {
   try {
     const client = getR2Client();
-    const listed = await client.send(new ListObjectsV2Command({ Bucket: r2Bucket, Prefix: PREFIX }));
-    const objects = (listed.Contents ?? []).filter((o) => o.Key && !o.Key.endsWith("/") && !o.Key.includes("/_metadata/"));
-    const documents = await Promise.all(objects.map(async (obj) => {
-      const key = obj.Key!;
-      try {
-        const head = await client.send(new HeadObjectCommand({ Bucket: r2Bucket, Key: key }));
-        const meta = head.Metadata ?? {};
-        const filename = key.split("/").pop() ?? key;
-        const ext = filename.split(".").pop()?.toUpperCase() ?? "FILE";
-        const baseUrl = process.env.NEXT_PUBLIC_R2_BASE_URL?.replace(/\/$/, "");
-        return {
-          id: key,
-          title: meta.title ? decodeURIComponent(meta.title) : filename.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "),
-          category: meta.category ? decodeURIComponent(meta.category) : "Dokumen Perencanaan & Referensi",
-          year: Number(meta.year) || new Date(obj.LastModified ?? Date.now()).getFullYear(),
-          format: ext === "XLS" ? "XLSX" : ext,
-          description: meta.description ? decodeURIComponent(meta.description) : "Dokumen pendukung DELH.",
-          size: obj.Size ?? 0,
-          lastModified: obj.LastModified?.toISOString() ?? null,
-          url: baseUrl ? `${baseUrl}/${key.split("/").map(encodeURIComponent).join("/")}` : null,
-        };
-      } catch {
-        return null;
-      }
-    }));
-    return NextResponse.json({ success: true, documents: documents.filter(Boolean) });
+    const baseUrl = process.env.NEXT_PUBLIC_R2_BASE_URL?.replace(/\/$/, "");
+
+    // Pemetaan nama folder R2 ke kategori katalog
+    const folderCategories: Record<string, string> = {
+      "Buku Profil Kesehatan Kota Yogyakarta": "Kesehatan",
+      "Kesehatan": "Kesehatan",
+      "Transportasi": "Transportasi",
+      "Lingkungan": "Lingkungan",
+      "Peta dan Data Spasial": "Peta & Data Spasial",
+      "Statistik dan Kependudukan": "Statistik & Kependudukan",
+      "Dokumen Perencanaan dan Referensi":
+        "Dokumen Perencanaan & Referensi",
+    };
+
+    // Mengambil seluruh objek, termasuk jika jumlahnya lebih dari 1.000
+    let objects: {
+      Key?: string;
+      Size?: number;
+      LastModified?: Date;
+    }[] = [];
+
+    let continuationToken: string | undefined;
+
+    do {
+      const listed = await client.send(
+        new ListObjectsV2Command({
+          Bucket: r2Bucket,
+          Prefix: PREFIX,
+          ContinuationToken: continuationToken,
+        })
+      );
+
+      objects = objects.concat(listed.Contents ?? []);
+      continuationToken = listed.NextContinuationToken;
+    } while (continuationToken);
+
+    const documents = await Promise.all(
+      objects
+        .filter(
+          (obj) =>
+            obj.Key &&
+            !obj.Key.endsWith("/") &&
+            !obj.Key.includes("/_metadata/")
+        )
+        .map(async (obj) => {
+          const key = obj.Key!;
+
+          try {
+            const head = await client.send(
+              new HeadObjectCommand({
+                Bucket: r2Bucket,
+                Key: key,
+              })
+            );
+
+            const meta = head.Metadata ?? {};
+            const filename = key.split("/").pop() ?? key;
+            const folder = key.split("/")[1] ?? "";
+
+            const ext = filename.split(".").pop()?.toUpperCase() ?? "PDF";
+
+            // Tahun otomatis dibaca dari nama file
+            const yearMatch = filename.match(/\b(20\d{2})\b/);
+
+            const year =
+              Number(meta.year) ||
+              (yearMatch ? Number(yearMatch[1]) : 0) ||
+              new Date(obj.LastModified ?? Date.now()).getFullYear();
+
+            // Kategori dibaca dari metadata atau nama folder
+            const category =
+              (meta.category
+                ? decodeURIComponent(meta.category)
+                : folderCategories[folder]) ||
+              "Dokumen Perencanaan & Referensi";
+
+            // Judul dokumen
+            const title = meta.title
+              ? decodeURIComponent(meta.title)
+              : filename.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ");
+
+            // URL publik file melalui Cloudflare Worker
+            const url = baseUrl
+              ? `${baseUrl}/${key
+                  .split("/")
+                  .map(encodeURIComponent)
+                  .join("/")}`
+              : null;
+
+            return {
+              id: key,
+              title,
+              category,
+              year,
+              format: ext,
+              description: meta.description
+                ? decodeURIComponent(meta.description)
+                : `Dokumen ${category} Kota Yogyakarta tahun ${year}.`,
+              size: obj.Size ?? 0,
+              lastModified: obj.LastModified?.toISOString() ?? null,
+              url,
+            };
+          } catch (error) {
+            console.error("Gagal membaca metadata:", key, error);
+            return null;
+          }
+        })
+    );
+
+    return NextResponse.json({
+      success: true,
+      documents: documents.filter(Boolean),
+    });
   } catch (error) {
     console.error("R2 documents list error:", error);
-    return NextResponse.json({ success: false, message: "Gagal membaca daftar dokumen dari R2." }, { status: 500 });
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Gagal membaca daftar dokumen dari R2.",
+      },
+      { status: 500 }
+    );
   }
 }
+
 
 export async function POST(request: NextRequest) {
   try {
