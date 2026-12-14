@@ -42,6 +42,7 @@ export default function UploadPage() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<UploadResult | null>(null);
+  const [activeTab, setActiveTab] = useState<"spatial" | "document">("spatial");
 
   // Upload dokumen pendukung
   const documentInputRef = useRef<HTMLInputElement | null>(null);
@@ -202,6 +203,71 @@ export default function UploadPage() {
           </p>
         </div>
 
+        <div
+          role="tablist"
+          aria-label="Jenis data yang akan diunggah"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: 10,
+            padding: 6,
+            marginBottom: 18,
+            borderRadius: 16,
+            background: "#edf5ed",
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "spatial"}
+            onClick={() => setActiveTab("spatial")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 9,
+              minHeight: 48,
+              padding: "10px 12px",
+              border: 0,
+              borderRadius: 12,
+              background: activeTab === "spatial" ? "#ffffff" : "transparent",
+              color: activeTab === "spatial" ? "#126b48" : "#52645b",
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: activeTab === "spatial" ? "0 2px 8px rgba(20,60,40,.09)" : "none",
+            }}
+          >
+            <FileJson2 size={19} />
+            Data Spasial
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "document"}
+            onClick={() => setActiveTab("document")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 9,
+              minHeight: 48,
+              padding: "10px 12px",
+              border: 0,
+              borderRadius: 12,
+              background: activeTab === "document" ? "#ffffff" : "transparent",
+              color: activeTab === "document" ? "#126b48" : "#52645b",
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: activeTab === "document" ? "0 2px 8px rgba(20,60,40,.09)" : "none",
+            }}
+          >
+            <FileText size={19} />
+            Dokumen
+          </button>
+        </div>
+
+        {activeTab === "spatial" && (
+          <>
         {/* UPLOAD DATA SPASIAL */}
         <form className="upload-card" onSubmit={submit}>
           <div className="upload-card-title">
@@ -298,7 +364,11 @@ export default function UploadPage() {
             Buka peta &amp; tampilkan layer <span>→</span>
           </Link>
         )}
+          </>
+        )}
 
+        {activeTab === "document" && (
+          <>
         {/* UPLOAD DOKUMEN PENDUKUNG */}
         <form className="upload-card" onSubmit={submitDocument}>
           <div className="upload-card-title">
@@ -437,6 +507,8 @@ export default function UploadPage() {
           data spasial, pada folder <code>dokumen/</code> di Cloudflare R2.
           Dokumen yang berhasil diunggah akan tersedia di Katalog Dokumen.
         </div>
+          </>
+        )}
       </section>
     </main>
   );
