@@ -158,10 +158,20 @@ const getLayerColor = (id: string) => layerColors[id] || "#16A085";
 
 type LegendGeometry = "point" | "line" | "polygon";
 
-const getGeometryType = (geojson: any): LegendGeometry => {
-  const geometry = geojson?.features?.find(
-    (feature: any) => feature?.geometry?.type
+import type { FeatureCollection } from "geojson";
+
+type LegendGeometry = "point" | "line" | "polygon";
+
+const getGeometryType = (geojson: FeatureCollection): LegendGeometry => {
+  const geometry = geojson.features.find(
+    (feature) => feature.geometry !== null
   )?.geometry?.type;
+
+  if (geometry === "Point" || geometry === "MultiPoint") return "point";
+  if (geometry === "LineString" || geometry === "MultiLineString") return "line";
+
+  return "polygon";
+};
 
   if (geometry === "Point" || geometry === "MultiPoint") return "point";
   if (geometry === "LineString" || geometry === "MultiLineString") return "line";
