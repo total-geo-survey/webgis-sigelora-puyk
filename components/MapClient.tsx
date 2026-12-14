@@ -58,25 +58,6 @@ const SEARCH_LAYER_CONFIG = [
   { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan"], nameField: "nama", regionFields: ["kelurahan", "kecamatan"] },
 ];
 
-const layerColors: Record<string, string> = {
-  batas_administrasi_kota: "#E6FF00",
-  batas_administrasi_kemantren: "#00D4FF",
-  batas_administrasi_kelurahan: "#FFB000",
-  batas_administrasi_kampung: "#FF65C3",
-  batas_administrasi_rw: "#FFFFFF",
-  jaringan_pdam: "#168BFF",
-  saluran_air_hujan: "#00B7FF",
-  manhole_drainase: "#FF8A00",
-  inlet: "#00E0C6",
-  jalan_inspeksi: "#FFD43B",
-  trotoar: "#F472B6",
-  rumija: "#A78BFA",
-  titik_talud_sungai: "#00C2A8",
-  talud_code: "#38BDF8",
-};
-
-const getLayerColor = (id: string) => layerColors[id] || "#16A085";
-
 const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Bangunan",
@@ -167,7 +148,7 @@ const groups: LayerGroup[] = layerGroups.map((group) => ({
       {
         id: asset.id,
         label: asset.label,
-        color: getLayerColor(asset.id),
+        color: "#16A085",
       },
     ];
   }),
@@ -182,6 +163,25 @@ const basemapOptions: { id: BasemapType; label: string }[] = [
 ];
 
 const ORTHO_MIN_ZOOM = 18;
+
+const layerColors: Record<string, string> = {
+  batas_administrasi_kota: "#E6FF00",
+  batas_administrasi_kemantren: "#00D4FF",
+  batas_administrasi_kelurahan: "#FFB000",
+  batas_administrasi_kampung: "#FF65C3",
+  batas_administrasi_rw: "#FFFFFF",
+  jaringan_pdam: "#168BFF",
+  saluran_air_hujan: "#00B7FF",
+  manhole_drainase: "#FF8A00",
+  inlet: "#00E0C6",
+  jalan_inspeksi: "#FFD43B",
+  trotoar: "#F472B6",
+  rumija: "#A78BFA",
+  titik_talud_sungai: "#00C2A8",
+  talud_code: "#38BDF8",
+};
+
+const getLayerColor = (id: string) => layerColors[id] || "#16A085";
 
 type LegendGeometry = "point" | "line" | "polygon";
 
@@ -288,32 +288,9 @@ const createPopupContent = (
           line-height:1.4;
         ">${entries.length} atribut</div>
       </div>
-      <style>
-        .sigelora-popup-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: #A3AAA6 transparent;
-          overflow-y: auto;
-          overflow-x: hidden;
-        }
-        .leaflet-popup-content {
-          overflow-x: hidden;
-        }
-        .sigelora-popup-scroll::-webkit-scrollbar {
-          width: 4px;
-          height: 4px;
-        }
-        .sigelora-popup-scroll::-webkit-scrollbar-thumb {
-          background: #A3AAA6;
-          border-radius: 10px;
-        }
-        .sigelora-popup-scroll::-webkit-scrollbar-track {
-          background: transparent;
-        }
-      </style>
-      <div class="sigelora-popup-scroll" style="
+      <div style="
         max-height:250px;
         overflow-y:auto;
-        overflow-x:hidden;
         background:#FFFFFF;
       ">
         ${rows}
@@ -1141,22 +1118,9 @@ export default function MapClient() {
                   <div className="layer-items">
                     {group.items.map((item) => (
                       <div className="layer-item" key={item.id}>
-                        <i
-                          className={`legend-symbol ${legendGeometry[item.id] || "polygon"}`}
-                          aria-hidden="true"
-                          style={{
-                            display: "inline-block",
-                            flex: "0 0 18px",
-                            width: (legendGeometry[item.id] || "polygon") === "line" ? 22 : 14,
-                            height: (legendGeometry[item.id] || "polygon") === "line" ? 4 : 14,
-                            marginRight: 9,
-                            backgroundColor: item.color || getLayerColor(item.id),
-                            border: `2px solid ${item.color || getLayerColor(item.id)}`,
-                            borderRadius:
-                              (legendGeometry[item.id] || "polygon") === "point" ? "50%" :
-                              (legendGeometry[item.id] || "polygon") === "line" ? 2 : 1,
-                            boxSizing: "border-box",
-                          }}
+                        <span
+                          className="layer-symbol"
+                          style={{ background: item.color }}
                         />
 
                         <span>{item.label}</span>
@@ -1200,7 +1164,7 @@ export default function MapClient() {
                   width: item.geometry === "line" ? 22 : 14,
                   height: item.geometry === "line" ? 4 : 14,
                   marginRight: 9,
-                  backgroundColor: item.color,
+                  backgroundColor: item.geometry === "line" ? item.color : item.color,
                   border: `2px solid ${item.color}`,
                   borderRadius:
                     item.geometry === "point" ? "50%" :
