@@ -1098,7 +1098,7 @@ export default function MapClient() {
   };
 
   const toggleFullscreen = () => {
-    const workspace = document.querySelector(".map-workspace");
+    const workspace = document.getElementById("sigelora-map")?.parentElement;
 
     if (!document.fullscreenElement) {
       workspace?.requestFullscreen?.();
@@ -1137,8 +1137,8 @@ export default function MapClient() {
   ];
 
   return (
-    <section className={styles.map-workspace}>
-      <div id="sigelora-map" className={styles.leaflet-map} />
+    <section className={styles["map-workspace"]}>
+      <div id="sigelora-map" className={styles["leaflet-map"]} />
 
       <div
         className={"map-search-container"}
@@ -1160,7 +1160,7 @@ export default function MapClient() {
         }}
       >
       <form
-        className={styles.map-search}
+        className={styles["map-search"]}
         onSubmit={(event) => event.preventDefault()}
         style={{
           position: "relative",
@@ -1303,9 +1303,9 @@ export default function MapClient() {
         </div>
       )}
 
-      <div className={styles.map-controls}>
+      <div className={styles["map-controls"]}>
         <button
-          className={styles.fullscreen-control}
+          className={styles["fullscreen-control"]}
           title="Layar penuh"
           type="button"
           onClick={toggleFullscreen}
@@ -1370,14 +1370,14 @@ export default function MapClient() {
             : `${styles["layer-sidebar"]} ${styles.hidden}`
         }
       >
-        <div className={styles.sidebar-heading}>
+        <div className={styles["sidebar-heading"]}>
           <span>
             <Layers size={22} />
             Layer Data
           </span>
         </div>
 
-        <div className={styles.layer-search}>
+        <div className={styles["layer-search"]}>
           <Search size={17} />
 
           <input
@@ -1387,9 +1387,9 @@ export default function MapClient() {
           />
         </div>
 
-        <div className={styles.layer-groups}>
+        <div className={styles["layer-groups"]}>
           <section
-            className={styles.layer-group}
+            className={styles["layer-group"]}
             style={{
               padding: "12px",
               marginBottom: "14px",
@@ -1488,10 +1488,10 @@ export default function MapClient() {
             const isOpen = openGroups.includes(group.title);
 
             return (
-              <section className={styles.layer-group} key={group.title}>
+              <section className={styles["layer-group"]} key={group.title}>
                 <button
                   type="button"
-                  className={styles.group-title}
+                  className={styles["group-title"]}
                   onClick={() => toggleGroup(group.title)}
                 >
                   {group.title}
@@ -1506,11 +1506,11 @@ export default function MapClient() {
                 </button>
 
                 {isOpen && (
-                  <div className={styles.layer-items}>
+                  <div className={styles["layer-items"]}>
                     {group.items.map((item) => (
-                      <div className={styles.layer-item} key={item.id}>
+                      <div className={styles["layer-item"]} key={item.id}>
                         <span
-                          className={styles.layer-symbol}
+                          className={styles["layer-symbol"]}
                           style={{ background: item.color }}
                         />
 
@@ -1544,7 +1544,7 @@ export default function MapClient() {
 
       {activeLegendItems.length > 0 && (
         <div
-          className={styles.map-legend}
+          className={styles["map-legend"]}
           aria-label="Legenda layer aktif"
           style={{
             boxSizing: "border-box",
@@ -1639,7 +1639,7 @@ export default function MapClient() {
       )}
 
       {!mapReady && (
-        <div className={styles.map-loading}>
+        <div className={styles["map-loading"]}>
           Memuat peta Kota Yogyakarta…
         </div>
       )}
