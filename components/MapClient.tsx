@@ -292,7 +292,7 @@ export default function MapClient() {
         const ortho = L.tileLayer(
           "https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/{z}/{x}/{y}.png",
           {
-            minZoom: 15,
+            minZoom: 18,
             maxZoom: 22,
             attribution: "Ortofoto Kota Yogyakarta",
           }
@@ -341,6 +341,9 @@ export default function MapClient() {
 
     if (selectedLayer) {
       selectedLayer.addTo(map);
+        if (basemap === "ortho") {
+      map.setZoom(18, { animate: true });
+    }
     }
 
     if (basemap === "ortho" && !selectedLayer) {
