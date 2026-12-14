@@ -116,8 +116,8 @@ export default function BrandHeader({
         </Link>
 
         <Link
-          href="/#katalog"
-          className="nav-link"
+          href="/katalog-data"
+          className={active === "catalog" ? "nav-link active" : "nav-link"}
           onClick={closeMenu}
         >
           <Layers3 />
