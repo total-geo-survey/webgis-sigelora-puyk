@@ -1215,8 +1215,28 @@ export default function MapClient() {
       </aside>
 
       {activeLegendItems.length > 0 && (
-        <div className="map-legend" aria-label="Legenda layer aktif">
-          <strong>LEGENDA PETA</strong>
+        <div
+          className="map-legend"
+          aria-label="Legenda layer aktif"
+          style={{
+            boxSizing: "border-box",
+            padding: "14px 16px 12px",
+            overflow: "visible",
+            maxHeight: "min(60vh, 360px)",
+            zIndex: 1000,
+          }}
+        >
+          <strong
+            style={{
+              display: "block",
+              margin: "0 0 10px",
+              padding: 0,
+              lineHeight: 1.5,
+              overflow: "visible",
+            }}
+          >
+            LEGENDA PETA
+          </strong>
           {activeLegendItems.map((item) => (
             <div className="legend-item" key={item.id}>
               <i
