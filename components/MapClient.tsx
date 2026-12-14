@@ -46,16 +46,20 @@ type BasemapType = "osm" | "ortho" | "satellite";
 type LocalSearchResult = {
   layerId: string;
   layerLabel: string;
+  section: "Batas Administrasi" | "Jaringan Jalan";
   title: string;
   subtitle: string;
   feature: Feature;
+  score: number;
 };
 
+// Pencarian tetap dibatasi pada empat layer yang dipilih.
+// Batas administrasi ditampilkan lebih dahulu, lalu ruas jalan dalam wilayah yang dicari.
 const SEARCH_LAYER_CONFIG = [
-  { id: "jalan_lingkungan", fields: ["nama_jalan", "kemantren", "kelurahan"], nameField: "nama_jalan", regionFields: ["kelurahan", "kemantren"] },
-  { id: "jalan_kota", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"] },
-  { id: "batas_administrasi_kemantren", fields: ["nama", "kecamatan"], nameField: "nama", regionFields: ["kecamatan"] },
-  { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan"], nameField: "nama", regionFields: ["kelurahan", "kecamatan"] },
+  { id: "batas_administrasi_kemantren", fields: ["nama", "kecamatan", "kemantren"], nameField: "nama", regionFields: ["kecamatan", "kemantren"], section: "Batas Administrasi" as const },
+  { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan", "kemantren"], nameField: "nama", regionFields: ["kelurahan", "kecamatan", "kemantren"], section: "Batas Administrasi" as const },
+  { id: "jalan_lingkungan", fields: ["nama_jalan", "kemantren", "kelurahan"], nameField: "nama_jalan", regionFields: ["kelurahan", "kemantren"], section: "Jaringan Jalan" as const },
+  { id: "jalan_kota", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"], section: "Jaringan Jalan" as const },
 ];
 
 const layerGroups: { title: string; ids: string[] }[] = [
@@ -70,28 +74,16 @@ const layerGroups: { title: string; ids: string[] }[] = [
     ],
   },
   {
-    title: "Jaringan Jalan",
+    title: "Atribut Jalan",
     ids: [
-      "jalan_kampung",
-      "jalan_kota",
-      "jalan_lingkungan",
-      "jalan_inspeksi",
-      "jalur_pemandu",
-      "jembatan",
-      "rumija",
-      "trotoar",
+      "cermin_jalan", "high_mes_tower",
+      "kamera_pengawas", "lampu_jalan",
+      "lampu_lalu_lintas", "rambu_lalu_lintas",
     ],
   },
   {
-    title: "Atribut Jalan",
-    ids: [
-      "cermin_jalan",
-      "high_mes_tower",
-      "kamera_pengawas",
-      "lampu_jalan",
-      "lampu_lalu_lintas",
-      "rambu_lalu_lintas",
-    ],
+    title: "Jaringan Jalan",
+    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
   },
   {
     title: "Bangunan",
@@ -103,23 +95,12 @@ const layerGroups: { title: string; ids: string[] }[] = [
   },
   {
     title: "Infrastruktur Pendukung",
-    ids: [
-      "hidran",
-      "papan_tanah_negara",
-      "rantai_pasok",
-      "reklame",
-      "titik_bench_mark",
-    ],
+    ids: ["hidran", "papan_tanah_negara", "rantai_pasok", 
+          "reklame", "titik_bench_mark"],
   },
   {
     title: "Jaringan Drainase",
-    ids: [
-      "inlet",
-      "manhole_drainase",
-      "saluran_air_hujan",
-      "sumur_resapan",
-      "zona_drainase",
-    ],
+    ids: ["inlet", "manhole_drainase", "saluran_air_hujan", "sumur_resapan", "zona_drainase"],
   },
   {
     title: "Jaringan Fiber Optik",
@@ -132,10 +113,8 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan IPAL",
     ids: [
-      "manhole_saluran_air_limbah",
-      "pipa_glontor",
-      "pipa_induk",
-      "pipa_lateral",
+      "manhole_saluran_air_limbah", "pipa_glontor",
+      "pipa_induk", "pipa_lateral",
     ],
   },
   {
@@ -156,6 +135,7 @@ const layerGroups: { title: string; ids: string[] }[] = [
     title: "Sungai",
     ids: ["titik_talud_sungai", "talud_code"],
   },
+
 ];
 
 
@@ -487,7 +467,11 @@ export default function MapClient() {
   const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const [openGroups, setOpenGroups] = useState<string[]>([
+    "Bangunan",
+    "Atribut Jalan",
+    "Batas Administrasi",
+  ]);
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(initialEnabled);
   const [legendGeometry, setLegendGeometry] = useState<Record<string, LegendGeometry>>({});
@@ -942,50 +926,68 @@ export default function MapClient() {
       );
 
       const results: LocalSearchResult[] = [];
+      const normalize = (value: unknown) =>
+        String(value ?? "").trim().toLocaleLowerCase("id");
+
       for (const item of searchableLayers) {
         if (!item.asset || !item.data) continue;
 
         for (const feature of item.data.features) {
           const properties = (feature.properties || {}) as Record<string, unknown>;
-          const matched = item.config.fields.some((field: string) => {
-            const value = properties[field];
-            if (value === null || value === undefined || value === "") return false;
-            const normalized = String(value).trim().toLocaleLowerCase("id");
-            return normalized !== "-" && normalized.includes(query);
-          });
-          if (!matched) continue;
+          // Ambil atribut tanpa sensitif terhadap kapitalisasi nama kolom.
+          const getValue = (field: string) => {
+            const key = Object.keys(properties).find(
+              (candidate) => candidate.toLocaleLowerCase("id") === field.toLocaleLowerCase("id")
+            );
+            return key ? properties[key] : undefined;
+          };
+          const values = item.config.fields
+            .map((field: string) => ({ field, value: getValue(field) }))
+            .filter(({ value }: { field: string; value: unknown }) => {
+              const normalized = normalize(value);
+              return normalized !== "" && normalized !== "-" && normalized.includes(query);
+            });
+          if (!values.length) continue;
 
-          const rawTitle = properties[item.config.nameField];
-          const title =
-            rawTitle !== null && rawTitle !== undefined &&
-            String(rawTitle).trim() !== "" && String(rawTitle).trim() !== "-"
-              ? String(rawTitle)
-              : item.asset.label;
+          const nameValue = getValue(item.config.nameField);
+          const title = normalize(nameValue) && normalize(nameValue) !== "-"
+            ? String(nameValue).trim()
+            : item.asset.label;
           const subtitle = item.config.regionFields
-            .map((field: string) => properties[field])
-            .filter((value: unknown) =>
-              value !== null && value !== undefined &&
-              String(value).trim() !== "" && String(value).trim() !== "-"
-            )
+            .map((field: string) => getValue(field))
+            .filter((value: unknown) => {
+              const normalized = normalize(value);
+              return normalized !== "" && normalized !== "-";
+            })
             .map(String)
             .join(" • ");
+
+          const directNameMatch = normalize(nameValue).includes(query);
+          const boundaryMatch = item.config.section === "Batas Administrasi";
+          // Prioritaskan fitur batas administrasi yang namanya cocok.
+          // Jalan yang cocok karena atribut wilayah tetap muncul setelah batasnya.
+          const score = directNameMatch
+            ? (boundaryMatch ? 300 : 200)
+            : boundaryMatch ? 250 : 100;
 
           results.push({
             layerId: item.config.id,
             layerLabel: item.asset.label,
+            section: item.config.section,
             title,
             subtitle,
             feature: feature as Feature,
+            score,
           });
-          if (results.length >= 30) break;
         }
-        if (results.length >= 30) break;
       }
 
-      setSearchResults(results);
+      results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, "id"));
+      const limitedResults = results.slice(0, 50);
+      setSearchResults(limitedResults);
       setSearchMessage(
-        results.length
-          ? `${results.length}${results.length === 30 ? "+" : ""} hasil ditemukan`
+        limitedResults.length
+          ? `${limitedResults.length}${results.length > 50 ? "+" : ""} hasil ditemukan`
           : "Tidak ada data yang cocok dengan pencarian."
       );
     } catch (error) {
@@ -1179,50 +1181,74 @@ export default function MapClient() {
           style={{
             position: "absolute",
             top: 64,
-            left: 16,
+            left: "50%",
+            transform: "translateX(-50%)",
             zIndex: 1200,
-            width: "min(560px, calc(100% - 32px))",
-            maxHeight: 320,
+            width: "min(600px, calc(100% - 24px))",
+            maxHeight: "min(55vh, 420px)",
             overflowY: "auto",
+            overflowX: "hidden",
+            overscrollBehavior: "contain",
             background: "#FFFFFF",
             border: "1px solid #DCE7DF",
             borderRadius: 14,
             boxShadow: "0 8px 28px rgba(20, 50, 35, 0.16)",
             padding: 8,
+            boxSizing: "border-box",
           }}
         >
           {searching && <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>Mencari data GeoJSON…</div>}
           {!searching && searchMessage && (
             <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>{searchMessage}</div>
           )}
-          {!searching && searchResults.map((result, index) => (
-            <button
-              type="button"
-              className="map-search-result"
-              key={`${result.layerId}-${index}`}
-              onClick={() => selectSearchResult(result)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                width: "100%",
-                gap: 4,
-                padding: "10px 12px",
-                border: 0,
-                borderRadius: 9,
-                background: "#FFFFFF",
-                color: "#173B2E",
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-            >
-              <strong>{result.title}</strong>
-              <span style={{ color: "#718078", fontSize: 12 }}>
-                {result.layerLabel}
-                {result.subtitle ? ` • ${result.subtitle}` : ""}
-              </span>
-            </button>
-          ))}
+          {!searching && searchResults.map((result, index) => {
+            const previous = searchResults[index - 1];
+            const showSection = !previous || previous.section !== result.section;
+            return (
+              <div key={`${result.layerId}-${index}`}>
+                {showSection && (
+                  <div style={{
+                    padding: "9px 12px 5px",
+                    color: "#16815D",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    borderTop: index === 0 ? 0 : "1px solid #E8EFEA",
+                  }}>
+                    {result.section}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="map-search-result"
+                  onClick={() => selectSearchResult(result)}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    width: "100%",
+                    gap: 4,
+                    padding: "10px 12px",
+                    border: 0,
+                    borderRadius: 9,
+                    background: "#FFFFFF",
+                    color: "#173B2E",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    minWidth: 0,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  <strong>{result.title}</strong>
+                  <span style={{ color: "#718078", fontSize: 12, lineHeight: 1.4 }}>
+                    {result.layerLabel}
+                    {result.subtitle ? ` • ${result.subtitle}` : ""}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
