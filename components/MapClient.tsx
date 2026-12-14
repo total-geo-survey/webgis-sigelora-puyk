@@ -60,19 +60,30 @@ const SEARCH_LAYER_CONFIG = [
 
 const layerGroups: { title: string; ids: string[] }[] = [
   {
-    title: "Bangunan",
-    ids: ["kawasan_kumuh", "pembangunan_gedung"],
+    title: "Batas Administrasi",
+    ids: [
+      "batas_administrasi_kampung",
+      "batas_administrasi_kelurahan",
+      "batas_administrasi_kemantren",
+      "batas_administrasi_kota",
+      "batas_administrasi_rw",
+    ],
   },
   {
     title: "Atribut Jalan",
     ids: [
-      "cermin_jalan",
-      "high_mes_tower",
-      "kamera_pengawas",
-      "lampu_jalan",
-      "lampu_lalu_lintas",
-      "rambu_lalu_lintas",
+      "cermin_jalan", "high_mes_tower",
+      "kamera_pengawas", "lampu_jalan",
+      "lampu_lalu_lintas", "rambu_lalu_lintas",
     ],
+  },
+  {
+    title: "Jaringan Jalan",
+    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
+  },
+  {
+    title: "Bangunan",
+    ids: ["kawasan_kumuh", "pembangunan_gedung"],
   },
   {
     title: "Halte",
@@ -80,7 +91,8 @@ const layerGroups: { title: string; ids: string[] }[] = [
   },
   {
     title: "Infrastruktur Pendukung",
-    ids: ["hidran", "papan_tanah_negara", "rantai_pasok", "reklame", "titik_bench_mark"],
+    ids: ["hidran", "papan_tanah_negara", "rantai_pasok", 
+          "reklame", "titik_bench_mark"],
   },
   {
     title: "Jaringan Drainase",
@@ -97,15 +109,9 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan IPAL",
     ids: [
-      "manhole_saluran_air_limbah",
-      "pipa_glontor",
-      "pipa_induk",
-      "pipa_lateral",
+      "manhole_saluran_air_limbah", "pipa_glontor",
+      "pipa_induk", "pipa_lateral",
     ],
-  },
-  {
-    title: "Jaringan Jalan",
-    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
   },
   {
     title: "Jaringan Listrik",
@@ -125,16 +131,7 @@ const layerGroups: { title: string; ids: string[] }[] = [
     title: "Sungai",
     ids: ["titik_talud_sungai", "talud_code"],
   },
-  {
-    title: "Batas Administrasi",
-    ids: [
-      "batas_administrasi_kampung",
-      "batas_administrasi_kelurahan",
-      "batas_administrasi_kemantren",
-      "batas_administrasi_kota",
-      "batas_administrasi_rw",
-    ],
-  },
+
 ];
 
 
