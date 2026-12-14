@@ -221,21 +221,88 @@ const createPopupContent = (
   const entries = Object.entries(properties || {});
   const rows = entries.length
     ? entries.map(([key, value]) => `
-        <div class="sigelora-popup__row">
-          <span class="sigelora-popup__key">${escapePopupHTML(key.replace(/_/g, " "))}</span>
-          <strong class="sigelora-popup__value">${escapePopupHTML(formatAttributeValue(value))}</strong>
+        <div style="
+          display:grid;
+          grid-template-columns:minmax(105px, 0.85fr) minmax(0, 1.15fr);
+          gap:12px;
+          align-items:start;
+          padding:10px 14px;
+          border-bottom:1px solid #E8EFEA;
+        ">
+          <span style="
+            color:#718078;
+            font-size:11px;
+            line-height:1.5;
+            font-weight:600;
+            text-transform:capitalize;
+            overflow-wrap:anywhere;
+          ">${escapePopupHTML(key.replace(/_/g, " "))}</span>
+          <strong style="
+            color:#203B2F;
+            font-size:12px;
+            line-height:1.55;
+            font-weight:600;
+            text-align:right;
+            overflow-wrap:anywhere;
+            word-break:break-word;
+          ">${escapePopupHTML(formatAttributeValue(value))}</strong>
         </div>
       `).join("")
-    : '<div class="sigelora-popup__empty">Tidak ada atribut pada objek ini.</div>';
+    : `<div style="padding:18px;color:#718078;font-size:12px;text-align:center;">
+         Tidak ada atribut pada objek ini.
+       </div>`;
 
   return `
-    <div class="sigelora-popup__inner">
-      <div class="sigelora-popup__header">
-        <span class="sigelora-popup__eyebrow">INFORMASI OBJEK</span>
-        <div class="sigelora-popup__title">${escapePopupHTML(layerLabel)}</div>
-        <div class="sigelora-popup__subtitle">${entries.length} informasi atribut</div>
+    <div style="
+      width:100%;
+      min-width:230px;
+      overflow:hidden;
+      border-radius:12px;
+      background:#FFFFFF;
+      font-family:Arial,sans-serif;
+      color:#203B2F;
+    ">
+      <div style="
+        padding:15px 16px 13px;
+        background:linear-gradient(135deg,#176B4D 0%,#23865F 100%);
+        color:#FFFFFF;
+      ">
+        <div style="
+          margin-bottom:6px;
+          color:#D8F3E5;
+          font-size:9px;
+          line-height:1.3;
+          font-weight:700;
+          letter-spacing:1.1px;
+        ">INFORMASI OBJEK</div>
+        <div style="
+          font-size:15px;
+          line-height:1.35;
+          font-weight:700;
+          overflow-wrap:anywhere;
+        ">${escapePopupHTML(layerLabel)}</div>
+        <div style="
+          margin-top:5px;
+          color:#E0F3E8;
+          font-size:10px;
+          line-height:1.4;
+        ">${entries.length} atribut</div>
       </div>
-      <div class="sigelora-popup__body">${rows}</div>
+      <div style="
+        max-height:250px;
+        overflow-y:auto;
+        background:#FFFFFF;
+      ">
+        ${rows}
+      </div>
+      <div style="
+        padding:8px 14px;
+        background:#F6FAF7;
+        color:#829188;
+        font-size:9px;
+        line-height:1.4;
+        text-align:right;
+      ">SIGELORA · Data Informasi Spasial</div>
     </div>
   `;
 };
