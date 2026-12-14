@@ -185,6 +185,34 @@ const getLayerColor = (id: string) => layerColors[id] || "#16A085";
 
 type LegendGeometry = "point" | "line" | "polygon";
 
+// Satu sumber pengaturan simbol untuk tampilan peta dan legenda.
+// Ubah nilai di sini jika ingin mengganti warna, ukuran, atau ketebalan simbol.
+const getLayerSymbolStyle = (id: string, geometry: LegendGeometry) => {
+  const color = getLayerColor(id);
+  return {
+    color,
+    pointRadius: 6,
+    pointWeight: 2,
+    pointFillOpacity: 0.22,
+    lineWeight: 2,
+    polygonWeight: 2,
+    polygonFillOpacity: 0.18,
+    geometry,
+  };
+};
+
+const hexToRgba = (hex: string, opacity: number) => {
+  const normalized = hex.replace("#", "");
+  const full = normalized.length === 3
+    ? normalized.split("").map((char) => char + char).join("")
+    : normalized;
+  const value = Number.parseInt(full, 16);
+  const red = (value >> 16) & 255;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
+};
+
 const getGeometryType = (geojson: FeatureCollection): LegendGeometry => {
   const geometry = geojson.features.find(
     (feature) => feature.geometry !== null
@@ -586,25 +614,28 @@ export default function MapClient() {
 
       if (!mapRef.current || mapRef.current !== map) return;
 
-      const color = getLayerColor(id);
       const geometryType = getGeometryType(geojson);
+      const symbolStyle = getLayerSymbolStyle(id, geometryType);
+      const color = symbolStyle.color;
       setLegendGeometry((prev) => ({ ...prev, [id]: geometryType }));
 
       const layer = L.geoJSON(geojson, {
         style: () => ({
-          color,
-          weight: 2,
+          color: symbolStyle.color,
+          weight: geometryType === "line"
+            ? symbolStyle.lineWeight
+            : symbolStyle.polygonWeight,
           opacity: 0.95,
-          fillColor: color,
-          fillOpacity: 0.18,
+          fillColor: symbolStyle.color,
+          fillOpacity: symbolStyle.polygonFillOpacity,
         }),
         pointToLayer: (_feature, latlng) =>
           L.circleMarker(latlng, {
-            radius: 6,
-            color: "#FFFFFF",
-            weight: 1.5,
-            fillColor: color,
-            fillOpacity: 1,
+            radius: symbolStyle.pointRadius,
+            color: symbolStyle.color,
+            weight: symbolStyle.pointWeight,
+            fillColor: symbolStyle.color,
+            fillOpacity: symbolStyle.pointFillOpacity,
           }),
         onEachFeature: (feature, featureLayer) => {
           featureLayer.bindPopup(
@@ -924,6 +955,10 @@ export default function MapClient() {
         label: item.label,
         color: getLayerColor(item.id),
         geometry: legendGeometry[item.id] || "polygon",
+        symbolStyle: getLayerSymbolStyle(
+          item.id,
+          legendGeometry[item.id] || "polygon"
+        ),
       }))
   );
 
@@ -1188,16 +1223,28 @@ export default function MapClient() {
                 className={`legend-symbol ${item.geometry}`}
                 style={{
                   display: "inline-block",
-                  flex: "0 0 18px",
+                  flex: "0 0 22px",
                   width: item.geometry === "line" ? 22 : 14,
-                  height: item.geometry === "line" ? 4 : 14,
+                  height: item.geometry === "line" ? 0 : 14,
                   marginRight: 9,
-                  backgroundColor: item.geometry === "line" ? item.color : item.color,
-                  border: `2px solid ${item.color}`,
-                  borderRadius:
-                    item.geometry === "point" ? "50%" :
-                    item.geometry === "line" ? 2 : 1,
-                  transform: item.geometry === "line" ? "none" : "none",
+                  backgroundColor:
+                    item.geometry === "line"
+                      ? "transparent"
+                      : hexToRgba(
+                          item.symbolStyle.color,
+                          item.geometry === "point"
+                            ? item.symbolStyle.pointFillOpacity
+                            : item.symbolStyle.polygonFillOpacity
+                        ),
+                  border:
+                    item.geometry === "line"
+                      ? "none"
+                      : `${item.geometry === "point" ? item.symbolStyle.pointWeight : item.symbolStyle.polygonWeight}px solid ${item.symbolStyle.color}`,
+                  borderTop:
+                    item.geometry === "line"
+                      ? `${item.symbolStyle.lineWeight}px solid ${item.symbolStyle.color}`
+                      : undefined,
+                  borderRadius: item.geometry === "point" ? "50%" : 1,
                   boxSizing: "border-box",
                 }}
               />
