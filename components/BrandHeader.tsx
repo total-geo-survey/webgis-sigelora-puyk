@@ -123,15 +123,6 @@ export default function BrandHeader({
           <Layers3 />
           <span>Katalog Data</span>
         </Link>
-
-        <Link
-          href="/#dokumen"
-          className="nav-link"
-          onClick={closeMenu}
-        >
-          <FileText />
-          <span>Dokumen</span>
-        </Link>
       </nav>
     </header>
   );
