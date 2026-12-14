@@ -1652,3 +1652,34 @@ button {
   z-index: 1250 !important;
 }
 
+/* POSISI GRUP KONTROL SEJAJAR DENGAN BASEMAP */
+
+/* Laptop dan tablet */
+@media screen and (min-width: 761px) and (max-width: 1100px) {
+  .map-workspace .map-controls {
+    top: 70px !important;
+    right: 14px !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+}
+
+/* Layar besar */
+@media screen and (min-width: 1101px) {
+  .map-workspace .map-controls {
+    top: 20px !important;
+    right: 20px !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+}
+
+/* Layar kecil */
+@media screen and (max-width: 760px) {
+  .map-workspace .map-controls {
+    top: 66px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+}
