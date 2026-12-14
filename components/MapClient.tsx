@@ -289,10 +289,16 @@ export default function MapClient() {
           }
         );
 
-        const ortho = L.tileLayer("https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/%7Bz%7D/%7Bx%7D/%7By%7D.png", {
-              maxZoom: 22,
-              attribution: "Ortofoto Kota Yogyakarta",
-            });
+        const ortho = L.tileLayer(
+          "https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/{z}/{x}/{y}.png",
+          {
+            minZoom: 1,
+            maxZoom: 22,
+            attribution: "Ortofoto Kota Yogyakarta",
+            tileSize: 256,
+            opacity: 1,
+          }
+        );
 
         baseLayersRef.current = {
           osm,
