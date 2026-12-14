@@ -17,7 +17,7 @@ import {
 export default function BrandHeader({
   active,
 }: {
-  active: "home" | "map" | "upload";
+  active: "home" | "map" | "upload" | "catalog";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
