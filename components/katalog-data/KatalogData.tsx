@@ -1,38 +1,41 @@
+
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Search,
-  X,
-  Crosshair,
-  Maximize,
-  Layers,
-  ChevronDown,
-  ChevronUp,
-  ChevronLeft,
-  Plus,
-  Minus,
-  LocateFixed,
-  RefreshCw,
-} from "lucide-react";
-import type * as Leaflet from "leaflet";
-import type { Feature, FeatureCollection } from "geojson";
-import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
-import "leaflet/dist/leaflet.css";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useMemo, useState } from "react";
+import BrandHeader from "@/components/BrandHeader";
+import styles from "./katalog-data.module.css";
 
-type LayerItem = {
+type Format = "PDF" | "XLSX" | "XLS" | "DOCX" | "DOC" | "CSV";
+
+type DocumentItem = {
   id: string;
-  label: string;
-  color?: string;
-};
-
-type LayerGroup = {
   title: string;
-  items: LayerItem[];
+  category: string;
+  year: number;
+  format: Format;
+  description: string;
+  url?: string | null;
+  size?: number;
 };
 
-type UploadedLayer = {
+type ApiDocument = {
+  id?: string | number;
+  title?: string;
+  category?: string;
+  year?: number | string;
+  format?: string;
+  description?: string;
+  url?: string | null;
+  size?: number;
+};
+
+type DocumentsApiResponse = {
+  success: boolean;
+  message?: string;
+  documents: ApiDocument[];
+};
+
+type SpatialLayer = {
   id: string;
   label: string;
   objectKey: string;
@@ -41,1385 +44,766 @@ type UploadedLayer = {
   size: number;
 };
 
-type BasemapType = "osm" | "ortho" | "satellite";
-
-type LocalSearchResult = {
-  layerId: string;
-  layerLabel: string;
-  title: string;
-  subtitle: string;
-  feature: Feature;
+type LayersApiResponse = {
+  success: boolean;
+  message?: string;
+  layers: SpatialLayer[];
 };
 
-const SEARCH_LAYER_CONFIG = [
-  { id: "jalan_lingkungan", fields: ["nama_jalan", "kemantren", "kelurahan"], nameField: "nama_jalan", regionFields: ["kelurahan", "kemantren"] },
-  { id: "jalan_kota", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"] },
-  { id: "batas_administrasi_kemantren", fields: ["nama", "kecamatan"], nameField: "nama", regionFields: ["kecamatan"] },
-  { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan"], nameField: "nama", regionFields: ["kelurahan", "kecamatan"] },
-];
-
-const layerGroups: { title: string; ids: string[] }[] = [
+const categories = [
   {
-    title: "Bangunan",
-    ids: ["kawasan_kumuh", "pembangunan_gedung"],
+    name: "Kesehatan",
+    icon: "♥",
+    detail: "Profil dan data kesehatan",
+    tone: "mint",
   },
   {
-    title: "Atribut Jalan",
-    ids: [
-      "cermin_jalan",
-      "high_mes_tower",
-      "kamera_pengawas",
-      "lampu_jalan",
-      "lampu_lalu_lintas",
-      "rambu_lalu_lintas",
-    ],
+    name: "Transportasi",
+    icon: "↗",
+    detail: "Kecelakaan dan jalan kota",
+    tone: "amber",
   },
   {
-    title: "Halte",
-    ids: ["titik_halte", "jalur_halte_trans"],
+    name: "Lingkungan",
+    icon: "♧",
+    detail: "Kualitas air dan udara",
+    tone: "green",
   },
   {
-    title: "Infrastruktur Pendukung",
-    ids: ["hidran", "papan_tanah_negara", "rantai_pasok", "reklame", "titik_bench_mark"],
+    name: "SDA & Kondisi Fisik Wilayah",
+    icon: "⌖",
+    detail: "DAS, geologi, dan hidrologi",
+    tone: "violet",
   },
   {
-    title: "Jaringan Drainase",
-    ids: ["inlet", "manhole_drainase", "saluran_air_hujan", "sumur_resapan", "zona_drainase"],
+    name: "Statistik & Kependudukan",
+    icon: "▥",
+    detail: "Statistik dan data penduduk",
+    tone: "blue",
   },
   {
-    title: "Jaringan Fiber Optik",
-    ids: [
-      "kabel_fiber_optik",
-      "manhole_fiber_optik",
-      "tiang_fiber_optik",
-    ],
+    name: "Perencanaan",
+    icon: "▤",
+    detail: "RTRW, RDTR, dan dokumen rencana",
+    tone: "rose",
   },
   {
-    title: "Jaringan IPAL",
-    ids: [
-      "manhole_saluran_air_limbah",
-      "pipa_glontor",
-      "pipa_induk",
-      "pipa_lateral",
-    ],
-  },
-  {
-    title: "Jaringan Jalan",
-    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
-  },
-  {
-    title: "Jaringan Listrik",
-    ids: [
-      "jaringan_kabel_listrik_tegangan_menengah",
-      "jaringan_kabel_listrik_tegangan_rendah",
-      "rumah_kabel",
-      "trafo_listrik",
-      "tiang_listrik",
-    ],
-  },
-  {
-    title: "Jaringan PDAM",
-    ids: ["jaringan_pdam"],
-  },
-  {
-    title: "Sungai",
-    ids: ["titik_talud_sungai", "talud_code"],
-  },
-  {
-    title: "Batas Administrasi",
-    ids: [
-      "batas_administrasi_kampung",
-      "batas_administrasi_kelurahan",
-      "batas_administrasi_kemantren",
-      "batas_administrasi_kota",
-      "batas_administrasi_rw",
-    ],
+    name: "Data Spasial",
+    icon: "⌖",
+    detail: "Layer GeoJSON untuk ditampilkan pada peta",
+    tone: "green",
   },
 ];
 
-const groups: LayerGroup[] = layerGroups.map((group) => ({
-  title: group.title,
-  items: group.ids.flatMap((id): LayerItem[] => {
-    const asset = r2LayerAssets.find((item) => item.id === id);
-
-    if (!asset) return [];
-
-    return [
-      {
-        id: asset.id,
-        label: asset.label,
-        color: "#16A085",
-      },
-    ];
-  }),
-}));
-
-const initialEnabled: Record<string, boolean> = {};
-
-const basemapOptions: { id: BasemapType; label: string }[] = [
-  { id: "osm", label: "OSM" },
-  { id: "ortho", label: "Ortofoto" },
-  { id: "satellite", label: "Satelit" },
+const FORMATS: Format[] = [
+  "PDF",
+  "XLSX",
+  "XLS",
+  "DOCX",
+  "DOC",
+  "CSV",
 ];
 
-const ORTHO_MIN_ZOOM = 18;
+function FileIcon({ format }: { format: Format }) {
+  return (
+    <span
+      className={`${styles["catalog-file-icon"]} ${
+        styles[format.toLowerCase()]
+      }`}
+    >
+      {format === "XLSX" || format === "CSV"
+        ? "▦"
+        : format === "DOCX" || format === "DOC"
+          ? "W"
+          : "PDF"}
+    </span>
+  );
+}
 
-const layerColors: Record<string, string> = {
-  batas_administrasi_kota: "#E6FF00",
-  batas_administrasi_kemantren: "#00D4FF",
-  batas_administrasi_kelurahan: "#FFB000",
-  batas_administrasi_kampung: "#FF65C3",
-  batas_administrasi_rw: "#FFFFFF",
-  jaringan_pdam: "#168BFF",
-  saluran_air_hujan: "#00B7FF",
-  manhole_drainase: "#FF8A00",
-  inlet: "#00E0C6",
-  jalan_inspeksi: "#FFD43B",
-  trotoar: "#F472B6",
-  rumija: "#A78BFA",
-  titik_talud_sungai: "#00C2A8",
-  talud_code: "#38BDF8",
-};
+function normalizeDocument(
+  item: ApiDocument,
+  index: number
+): DocumentItem {
+  const rawFormat = String(item.format || "PDF").toUpperCase();
 
-const getLayerColor = (id: string) => layerColors[id] || "#16A085";
+  const format: Format = FORMATS.includes(rawFormat as Format)
+    ? (rawFormat as Format)
+    : "PDF";
 
-type LegendGeometry = "point" | "line" | "polygon";
-
-// Satu sumber pengaturan simbol untuk tampilan peta dan legenda.
-// Ubah nilai di sini jika ingin mengganti warna, ukuran, atau ketebalan simbol.
-const getLayerSymbolStyle = (id: string, geometry: LegendGeometry) => {
-  const color = getLayerColor(id);
   return {
-    color,
-    pointRadius: 6,
-    pointWeight: 2,
-    pointFillOpacity: 0.22,
-    lineWeight: 2,
-    polygonWeight: 2,
-    polygonFillOpacity: 0.18,
-    geometry,
+    id: String(item.id ?? `document-${index}`),
+    title: String(item.title || "Dokumen tanpa judul"),
+    category: String(item.category || "Perencanaan"),
+    year: Number(item.year) || new Date().getFullYear(),
+    format,
+    description: String(item.description || ""),
+    url: item.url || null,
+    size: Number(item.size) || 0,
   };
-};
+}
 
-const hexToRgba = (hex: string, opacity: number) => {
-  const normalized = hex.replace("#", "");
-  const full = normalized.length === 3
-    ? normalized.split("").map((char) => char + char).join("")
-    : normalized;
-  const value = Number.parseInt(full, 16);
-  const red = (value >> 16) & 255;
-  const green = (value >> 8) & 255;
-  const blue = value & 255;
-  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
-};
+export default function KatalogDataPage() {
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-const getGeometryType = (geojson: FeatureCollection): LegendGeometry => {
-  const geometry = geojson.features.find(
-    (feature) => feature.geometry !== null
-  )?.geometry?.type;
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("Semua kategori");
+  const [format, setFormat] = useState("Semua format");
+  const [year, setYear] = useState("Semua tahun");
+  const [sort, setSort] = useState("Terbaru");
 
-  if (geometry === "Point" || geometry === "MultiPoint") return "point";
-  if (geometry === "LineString" || geometry === "MultiLineString") return "line";
+  const [spatialLayers, setSpatialLayers] = useState<SpatialLayer[]>([]);
+  const [spatialLoading, setSpatialLoading] = useState(true);
+  const [spatialError, setSpatialError] = useState("");
+  const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
 
-  return "polygon";
-};
-
-const escapePopupHTML = (value: unknown) =>
-  String(value ?? "-").replace(/[&<>\"']/g, (char) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '\"': "&quot;",
-      "'": "&#039;",
-    };
-    return entities[char];
-  });
-
-const formatAttributeValue = (value: unknown) => {
-  if (value === null || value === undefined || value === "") return "-";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-};
-
-const createPopupContent = (
-  properties: Record<string, unknown> | null | undefined,
-  layerLabel: string
-) => {
-  const entries = Object.entries(properties || {});
-  const rows = entries.length
-    ? entries.map(([key, value]) => `
-        <div style="
-          display:grid;
-          grid-template-columns:minmax(105px, 0.85fr) minmax(0, 1.15fr);
-          gap:12px;
-          align-items:start;
-          padding:10px 14px;
-          border-bottom:1px solid #E8EFEA;
-        ">
-          <span style="
-            color:#718078;
-            font-size:11px;
-            line-height:1.5;
-            font-weight:600;
-            text-transform:capitalize;
-            overflow-wrap:anywhere;
-          ">${escapePopupHTML(key.replace(/_/g, " "))}</span>
-          <strong style="
-            color:#203B2F;
-            font-size:12px;
-            line-height:1.55;
-            font-weight:600;
-            text-align:right;
-            overflow-wrap:anywhere;
-            word-break:break-word;
-          ">${escapePopupHTML(formatAttributeValue(value))}</strong>
-        </div>
-      `).join("")
-    : `<div style="padding:18px;color:#718078;font-size:12px;text-align:center;">
-         Tidak ada atribut pada objek ini.
-       </div>`;
-
-  return `
-    <div style="
-      width:100%;
-      min-width:230px;
-      overflow:hidden;
-      border-radius:12px;
-      background:#FFFFFF;
-      font-family:Arial,sans-serif;
-      color:#203B2F;
-    ">
-      <div style="
-        padding:15px 16px 13px;
-        background:linear-gradient(135deg,#176B4D 0%,#23865F 100%);
-        color:#FFFFFF;
-      ">
-        <div style="
-          margin-bottom:6px;
-          color:#D8F3E5;
-          font-size:9px;
-          line-height:1.3;
-          font-weight:700;
-          letter-spacing:1.1px;
-        ">INFORMASI OBJEK</div>
-        <div style="
-          font-size:15px;
-          line-height:1.35;
-          font-weight:700;
-          overflow-wrap:anywhere;
-        ">${escapePopupHTML(layerLabel)}</div>
-        <div style="
-          margin-top:5px;
-          color:#E0F3E8;
-          font-size:10px;
-          line-height:1.4;
-        ">${entries.length} atribut</div>
-      </div>
-      <style>
-        .sigelora-popup-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: #AAB8AF transparent;
-          overflow-x: hidden !important;
-        }
-        .sigelora-popup-scroll::-webkit-scrollbar {
-          width: 4px;
-          height: 0;
-        }
-        .sigelora-popup-scroll::-webkit-scrollbar-thumb {
-          background: #AAB8AF;
-          border-radius: 999px;
-        }
-        .sigelora-popup-scroll::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .sigelora-feature-popup .leaflet-popup-content {
-          overflow-x: hidden !important;
-          scrollbar-width: none;
-        }
-        .sigelora-feature-popup .leaflet-popup-content::-webkit-scrollbar {
-          display: none;
-          width: 0;
-          height: 0;
-        }
-      </style>
-      <div class="sigelora-popup-scroll" style="
-        max-height:250px;
-        overflow-y:auto;
-        overflow-x:hidden;
-        background:#FFFFFF;
-      ">
-        ${rows}
-      </div>
-      <div style="
-        padding:8px 14px;
-        background:#F6FAF7;
-        color:#829188;
-        font-size:9px;
-        line-height:1.4;
-        text-align:right;
-      ">SIGELORA · Data Informasi Spasial</div>
-    </div>
-  `;
-};
-
-export default function MapClient() {
-  const mapRef = useRef<Leaflet.Map | null>(null);
-  const baseLayersRef = useRef<Record<string, Leaflet.Layer>>({});
-  const dataLayersRef = useRef<Record<string, Leaflet.Layer>>({});
-  const leafletRef = useRef<typeof import("leaflet") | null>(null);
-  const loadingLayersRef = useRef<Record<string, boolean>>({});
-  const autoOpenedLayerRef = useRef<Record<string, boolean>>({});
-  const searchDataCacheRef = useRef<Record<string, FeatureCollection>>({});
-  const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
-
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [openGroups, setOpenGroups] = useState<string[]>([
-    "Bangunan",
-    "Atribut Jalan",
-    "Batas Administrasi",
-  ]);
-  const [enabled, setEnabled] =
-    useState<Record<string, boolean>>(initialEnabled);
-  const [legendGeometry, setLegendGeometry] = useState<Record<string, LegendGeometry>>({});
-  const [basemap, setBasemap] = useState<BasemapType>("osm");
-  const [layerSearch, setLayerSearch] = useState("");
-  const [locationSearch, setLocationSearch] = useState("");
-  const [searchResults, setSearchResults] = useState<LocalSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchMessage, setSearchMessage] = useState("");
-  const [mapReady, setMapReady] = useState(false);
-  const [loadingLayers, setLoadingLayers] = useState<Record<string, boolean>>({});
-  const [basemapMessage, setBasemapMessage] = useState("");
-  const [uploadedLayers, setUploadedLayers] = useState<UploadedLayer[]>([]);
-  const [requestedLayerIds, setRequestedLayerIds] = useState<string[]>([]);
-
-  // Baca pilihan layer dari URL (prioritas) atau pilihan terakhir di Katalog Data Spasial.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = params.get("layers") || params.get("layer");
-    let ids = fromUrl
-      ? fromUrl.split(",").map((id) => id.trim()).filter(Boolean)
-      : [];
-
-    if (ids.length === 0) {
-      try {
-        const saved = window.localStorage.getItem("sigelora-selected-layers");
-        const parsed: unknown = saved ? JSON.parse(saved) : [];
-        if (Array.isArray(parsed)) {
-          ids = parsed.filter((item): item is string => typeof item === "string");
-        }
-      } catch (error) {
-        console.error("Gagal membaca pilihan layer dari katalog:", error);
-      }
-    }
-
-    setRequestedLayerIds(Array.from(new Set(ids)));
-  }, []);
+  // ==========================================
+  // MEMUAT SELURUH DOKUMEN DARI R2
+  // ==========================================
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
 
-    const loadUploadedLayers = async () => {
+    async function loadDocuments() {
       try {
-        const response = await fetch("/api/layers", { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const result = await response.json();
-        if (alive && result.success && Array.isArray(result.layers)) {
-          setUploadedLayers(result.layers as UploadedLayer[]);
-        }
-      } catch (error) {
-        console.error("Gagal memperbarui daftar layer unggahan:", error);
-      }
-    };
+        setLoading(true);
+        setLoadError("");
 
-    loadUploadedLayers();
-    const interval = window.setInterval(loadUploadedLayers, 15000);
-
-    return () => {
-      alive = false;
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    let map: Leaflet.Map | null = null;
-
-    const initializeMap = async () => {
-      try {
-        const [L, maplibreAdapter, maplibre] = await Promise.all([
-          import("leaflet"),
-          import("@maplibre/maplibre-gl-leaflet"),
-          import("maplibre-gl"),
-        ]);
-
-        if (!alive) return;
-
-        leafletRef.current = L;
-
-        maplibre.setWorkerUrl(
-          new URL(
-            "maplibre-gl/dist/maplibre-gl-worker.mjs",
-            import.meta.url
-          ).toString()
-        );
-
-        const el = document.getElementById("sigelora-map");
-        if (!el || mapRef.current) return;
-
-        map = L.map(el, {
-          zoomControl: false,
-          minZoom: 1,
-          maxZoom: 22,
-          maxBounds: [
-            [180, -Infinity],
-            [-180, Infinity],
-          ],
-          maxBoundsViscosity: 1,
-        }).setView([-7.7972, 110.3688], 13);
-
-        mapRef.current = map;
-
-        const osm = maplibreAdapter.maplibreGL({
-          style: "https://tiles.openfreemap.org/styles/liberty",
-          maxZoom: 19,
+        const response = await fetch("/api/documents", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
         });
 
-        const satellite = L.tileLayer(
-          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-          {
-            maxZoom: 19,
-            attribution: "Tiles © Esri",
-          }
-        );
+        if (!response.ok) {
+          throw new Error(
+            `Gagal mengambil dokumen. Status: ${response.status}`
+          );
+        }
 
-        const ortho = L.tileLayer(
-          "https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/{z}/{x}/{y}.png",
-          {
-            minZoom: ORTHO_MIN_ZOOM,
-            maxZoom: 22,
-            attribution: "Ortofoto Kota Yogyakarta",
-          }
-        );
+        const data: DocumentsApiResponse = await response.json();
 
-        baseLayersRef.current = {
-          osm,
-          satellite,
-          ...(ortho ? { ortho } : {}),
-        };
+        if (
+          !data.success ||
+          !Array.isArray(data.documents)
+        ) {
+          throw new Error(
+            data.message || "Data dokumen dari server tidak valid."
+          );
+        }
 
-        osm.addTo(map);
+        const normalizedDocuments = data.documents
+          .filter((item) => item && item.title)
+          .map((item, index) => normalizeDocument(item, index));
 
-        if (alive) {
-          setMapReady(true);
+        if (!controller.signal.aborted) {
+          setDocuments(normalizedDocuments);
         }
       } catch (error) {
-        console.error("Gagal menginisialisasi peta:", error);
+        if (
+          error instanceof Error &&
+          error.name === "AbortError"
+        ) {
+          return;
+        }
+
+        console.error("Gagal memuat katalog dokumen:", error);
+
+        if (!controller.signal.aborted) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat katalog dokumen."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
-    };
+    }
 
-    initializeMap();
+    loadDocuments();
 
-    return () => {
-      alive = false;
-      map?.remove();
-      mapRef.current = null;
-      baseLayersRef.current = {};
-      dataLayersRef.current = {};
-    };
+    return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    const map = mapRef.current;
-    const baseLayers = baseLayersRef.current;
-
-    if (!map || !mapReady) return;
-
-    Object.values(baseLayers).forEach((layer) => {
-      if (map.hasLayer(layer)) {
-        map.removeLayer(layer);
-      }
-    });
-
-    const selectedLayer = baseLayers[basemap];
-
-    if (selectedLayer) {
-      selectedLayer.addTo(map);
-
-      if (basemap === "ortho") {
-        map.setZoom(ORTHO_MIN_ZOOM, { animate: true });
-      }
-    }
-
-    if (basemap === "ortho" && !selectedLayer) {
-      setBasemapMessage(
-        "Ortofoto belum disambungkan ke Cloudflare R2."
-      );
-    } else {
-      setBasemapMessage("");
-    }
-  }, [basemap, mapReady]);
+  // ==========================================
+  // MEMUAT DATA SPASIAL DARI R2
+  // ==========================================
 
   useEffect(() => {
-    const map = mapRef.current;
+    const controller = new AbortController();
 
-    if (!map) return;
+    async function loadSpatialLayers() {
+      try {
+        setSpatialLoading(true);
+        setSpatialError("");
 
-    const timer = window.setTimeout(() => {
-      map.invalidateSize();
-    }, 250);
+        const response = await fetch("/api/layers", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
 
-    return () => window.clearTimeout(timer);
-  }, [sidebarOpen]);
-
-  const toggleLayer = async (id: string) => {
-    const map = mapRef.current;
-    const L = leafletRef.current;
-
-    console.log("TES TOGGLE:", id);
-    console.log("TES MAP:", !!map);
-    console.log("TES LEAFLET:", !!L);
-
-    if (!map || !L) {
-      console.error("Peta atau Leaflet belum siap.");
-      return;
-    }
-
-    const existingLayer = dataLayersRef.current[id];
-
-    if (existingLayer) {
-      if (map.hasLayer(existingLayer)) {
-        map.removeLayer(existingLayer);
-        setEnabled((prev) => ({ ...prev, [id]: false }));
-      } else {
-        existingLayer.addTo(map);
-        setEnabled((prev) => ({ ...prev, [id]: true }));
-      }
-      return;
-    }
-
-    if (loadingLayersRef.current[id]) return;
-
-    const asset =
-      r2LayerAssets.find((item) => item.id === id && item.format === "geojson") ??
-      uploadedLayers.find((item) => item.id === id && item.format === "geojson");
-
-    if (!asset) {
-      console.error("Data GeoJSON tidak ditemukan untuk ID:", id);
-      return;
-    }
-
-    const url = getPublicR2ObjectUrl(asset.objectKey);
-
-    if (!url) {
-      console.error("NEXT_PUBLIC_R2_BASE_URL belum diatur.");
-      alert("URL Cloudflare Worker belum diatur.");
-      return;
-    }
-
-    loadingLayersRef.current[id] = true;
-    setLoadingLayers((prev) => ({ ...prev, [id]: true }));
-
-    try {
-      console.log("Memuat GeoJSON:", url);
-
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${asset.objectKey}`);
-      }
-
-      const geojson = (await response.json()) as FeatureCollection;
-
-      if (!mapRef.current || mapRef.current !== map) return;
-
-      const geometryType = getGeometryType(geojson);
-      const symbolStyle = getLayerSymbolStyle(id, geometryType);
-      const color = symbolStyle.color;
-      setLegendGeometry((prev) => ({ ...prev, [id]: geometryType }));
-
-      const layer = L.geoJSON(geojson, {
-        style: () => ({
-          color: symbolStyle.color,
-          weight: geometryType === "line"
-            ? symbolStyle.lineWeight
-            : symbolStyle.polygonWeight,
-          opacity: 0.95,
-          fillColor: symbolStyle.color,
-          fillOpacity: symbolStyle.polygonFillOpacity,
-        }),
-        pointToLayer: (_feature, latlng) =>
-          L.circleMarker(latlng, {
-            radius: symbolStyle.pointRadius,
-            color: symbolStyle.color,
-            weight: symbolStyle.pointWeight,
-            fillColor: symbolStyle.color,
-            fillOpacity: symbolStyle.pointFillOpacity,
-          }),
-        onEachFeature: (feature, featureLayer) => {
-          featureLayer.bindPopup(
-            createPopupContent(feature.properties, asset.label),
-            {
-              maxWidth: 360,
-              minWidth: 220,
-              maxHeight: 320,
-              autoPan: true,
-              keepInView: true,
-              autoPanPadding: [20, 20],
-              className: "sigelora-feature-popup",
-            }
-          );
-        },
-      });
-
-      dataLayersRef.current[id] = layer;
-      layer.addTo(map);
-      setEnabled((prev) => ({ ...prev, [id]: true }));
-      console.log(`Layer berhasil dimuat: ${asset.label}`);
-    } catch (error) {
-      console.error(`Gagal memuat ${asset.label}:`, error);
-      alert(
-        `Data ${asset.label} gagal dimuat. Periksa nama file di R2 dan URL Worker.`
-      );
-    } finally {
-      loadingLayersRef.current[id] = false;
-      setLoadingLayers((prev) => ({ ...prev, [id]: false }));
-    }
-  };
-
-  useEffect(() => {
-    if (!mapReady || requestedLayerIds.length === 0 || uploadedLayers.length === 0) return;
-
-    requestedLayerIds.forEach((id) => {
-      if (autoOpenedLayerRef.current[id]) return;
-      if (!uploadedLayers.some((item) => item.id === id)) return;
-
-      autoOpenedLayerRef.current[id] = true;
-      void toggleLayer(id);
-    });
-  }, [mapReady, requestedLayerIds, uploadedLayers]);
-
-  const toggleGroup = (title: string) => {
-    setOpenGroups((prev) =>
-      prev.includes(title)
-        ? prev.filter((item) => item !== title)
-        : [...prev, title]
-    );
-  };
-
-  // Mengeluarkan layer katalog langsung dari peta sekaligus memperbarui pilihan tersimpan.
-  const removeCatalogLayer = async (id: string) => {
-    if (loadingLayers[id]) return;
-
-    if (enabled[id]) {
-      await toggleLayer(id);
-    }
-
-    const nextIds = requestedLayerIds.filter((item) => item !== id);
-    setRequestedLayerIds(nextIds);
-
-    try {
-      window.localStorage.setItem(
-        "sigelora-selected-layers",
-        JSON.stringify(nextIds)
-      );
-
-      // Sinkronkan URL agar layer yang dikeluarkan tidak aktif kembali saat halaman dimuat ulang.
-      const params = new URLSearchParams(window.location.search);
-      params.delete("layer");
-      if (nextIds.length > 0) {
-        params.set("layers", nextIds.join(","));
-      } else {
-        params.delete("layers");
-      }
-      const query = params.toString();
-      window.history.replaceState(
-        null,
-        "",
-        query ? `${window.location.pathname}?${query}` : window.location.pathname
-      );
-    } catch (error) {
-      console.error("Gagal memperbarui pilihan layer katalog:", error);
-    }
-  };
-
-  const catalogLayersOnMap = uploadedLayers.filter(
-    (item) => requestedLayerIds.includes(item.id) || enabled[item.id]
-  );
-
-  // Sidebar menampilkan layer katalog aktif dan layer bawaan SIGELORA.
-  const filteredGroups = useMemo(
-    () =>
-      groups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter((item) =>
-            item.label.toLowerCase().includes(layerSearch.toLowerCase())
-          ),
-        }))
-        .filter((group) => group.items.length > 0),
-    [layerSearch]
-  );
-
-  const zoom = (delta: number) => {
-    const map = mapRef.current;
-
-    if (!map) return;
-
-    if (delta > 0) {
-      map.zoomIn();
-    } else {
-      map.zoomOut();
-    }
-  };
-
-  const goToUserLocation = () => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    if (!navigator.geolocation) {
-      setSearchMessage("Browser ini tidak mendukung fitur lokasi.");
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        map.setView([coords.latitude, coords.longitude], 17, { animate: true });
-        setSearchMessage("");
-      },
-      (error) => {
-        const message =
-          error.code === error.PERMISSION_DENIED
-            ? "Izin lokasi ditolak. Aktifkan izin lokasi pada browser."
-            : error.code === error.POSITION_UNAVAILABLE
-              ? "Lokasi pengguna tidak dapat ditemukan."
-              : "Waktu pencarian lokasi habis. Coba lagi.";
-        setSearchMessage(message);
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
-    );
-  };
-
-  const searchLocation = async () => {
-    const query = locationSearch.trim().toLocaleLowerCase("id");
-    if (!query) {
-      setSearchResults([]);
-      setSearchMessage("");
-      return;
-    }
-
-    setSearching(true);
-    setSearchMessage("");
-
-    try {
-      const searchableLayers = await Promise.all(
-        SEARCH_LAYER_CONFIG.map(async (config) => {
-          const asset = r2LayerAssets.find(
-            (item) => item.id === config.id && item.format === "geojson"
-          );
-          if (!asset) return { config, asset: null, data: null };
-
-          let data = searchDataCacheRef.current[config.id];
-          if (!data) {
-            const url = getPublicR2ObjectUrl(asset.objectKey);
-            if (!url) throw new Error("URL data GeoJSON belum tersedia.");
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`Gagal memuat ${asset.label}.`);
-            data = (await response.json()) as FeatureCollection;
-            searchDataCacheRef.current[config.id] = data;
-          }
-          return { config, asset, data };
-        })
-      );
-
-      const results: LocalSearchResult[] = [];
-      for (const item of searchableLayers) {
-        if (!item.asset || !item.data) continue;
-
-        for (const feature of item.data.features) {
-          const properties = (feature.properties || {}) as Record<string, unknown>;
-          const matched = item.config.fields.some((field: string) => {
-            const value = properties[field];
-            if (value === null || value === undefined || value === "") return false;
-            const normalized = String(value).trim().toLocaleLowerCase("id");
-            return normalized !== "-" && normalized.includes(query);
-          });
-          if (!matched) continue;
-
-          const rawTitle = properties[item.config.nameField];
-          const title =
-            rawTitle !== null && rawTitle !== undefined &&
-            String(rawTitle).trim() !== "" && String(rawTitle).trim() !== "-"
-              ? String(rawTitle)
-              : item.asset.label;
-          const subtitle = item.config.regionFields
-            .map((field: string) => properties[field])
-            .filter((value: unknown) =>
-              value !== null && value !== undefined &&
-              String(value).trim() !== "" && String(value).trim() !== "-"
-            )
-            .map(String)
-            .join(" • ");
-
-          results.push({
-            layerId: item.config.id,
-            layerLabel: item.asset.label,
-            title,
-            subtitle,
-            feature: feature as Feature,
-          });
-          if (results.length >= 30) break;
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil data spasial. Status: ${response.status}`);
         }
-        if (results.length >= 30) break;
+
+        const data: LayersApiResponse = await response.json();
+
+        if (!data.success || !Array.isArray(data.layers)) {
+          throw new Error(data.message || "Daftar data spasial dari server tidak valid.");
+        }
+
+        if (!controller.signal.aborted) {
+          setSpatialLayers(data.layers);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+
+        if (!controller.signal.aborted) {
+          setSpatialError(
+            error instanceof Error ? error.message : "Gagal memuat data spasial."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setSpatialLoading(false);
       }
-
-      setSearchResults(results);
-      setSearchMessage(
-        results.length
-          ? `${results.length}${results.length === 30 ? "+" : ""} hasil ditemukan`
-          : "Tidak ada data yang cocok dengan pencarian."
-      );
-    } catch (error) {
-      console.error("Pencarian data lokal gagal:", error);
-      setSearchResults([]);
-      setSearchMessage("Pencarian gagal. Periksa koneksi dan data GeoJSON di R2.");
-    } finally {
-      setSearching(false);
     }
-  };
 
+    loadSpatialLayers();
+
+    return () => controller.abort();
+  }, []);
+
+  // Ambil daftar layer yang sedang dipilih untuk ditampilkan pada peta.
   useEffect(() => {
-    const query = locationSearch.trim();
-
-    if (!query) {
-      setSearchResults([]);
-      setSearchMessage("");
-      setSearching(false);
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      void searchLocation();
-    }, 300);
-
-    return () => window.clearTimeout(timer);
-  }, [locationSearch]);
-
-  const clearLocationSearch = () => {
-    setLocationSearch("");
-    setSearchResults([]);
-    setSearchMessage("");
-    if (searchHighlightRef.current && mapRef.current) {
-      mapRef.current.removeLayer(searchHighlightRef.current);
-      searchHighlightRef.current = null;
-    }
-  };
-
-  const selectSearchResult = (result: LocalSearchResult) => {
-    const map = mapRef.current;
-    const L = leafletRef.current;
-    if (!map || !L) return;
-
-    if (searchHighlightRef.current) {
-      map.removeLayer(searchHighlightRef.current);
-      searchHighlightRef.current = null;
-    }
-
-    const highlight = L.geoJSON(
-      { type: "FeatureCollection", features: [result.feature] } as FeatureCollection,
-      {
-        style: {
-          color: "#FF3B30",
-          weight: 5,
-          opacity: 1,
-          fillColor: "#FFD60A",
-          fillOpacity: 0.3,
-        },
-        pointToLayer: (_feature, latlng) =>
-          L.circleMarker(latlng, {
-            radius: 10,
-            color: "#FFFFFF",
-            weight: 3,
-            fillColor: "#FF3B30",
-            fillOpacity: 1,
-          }),
+    try {
+      const saved = window.localStorage.getItem("sigelora-selected-layers");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setSelectedLayerIds(parsed.filter((item): item is string => typeof item === "string"));
+        }
       }
-    );
-
-    highlight.addTo(map);
-    searchHighlightRef.current = highlight;
-    const bounds = highlight.getBounds();
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 18, animate: true });
+    } catch (error) {
+      console.error("Gagal membaca pilihan layer:", error);
     }
+  }, []);
 
-    setSearchResults([]);
-    setSearchMessage(
-      `${result.layerLabel}${result.subtitle ? ` • ${result.subtitle}` : ""}`
-    );
+  const openMapWithLayers = (ids: string[]) => {
+    const uniqueIds = Array.from(new Set(ids));
+    window.localStorage.setItem("sigelora-selected-layers", JSON.stringify(uniqueIds));
+
+    const params = new URLSearchParams();
+    if (uniqueIds.length > 0) params.set("layers", uniqueIds.join(","));
+
+    window.location.href = params.size > 0 ? `/peta?${params.toString()}` : "/peta";
   };
 
-  const refreshMap = () => {
-    const map = mapRef.current;
-    if (!map) return;
+  const toggleSpatialLayer = (id: string) => {
+    const isSelected = selectedLayerIds.includes(id);
+    const nextIds = isSelected
+      ? selectedLayerIds.filter((item) => item !== id)
+      : [...selectedLayerIds, id];
 
-    Object.values(dataLayersRef.current).forEach((layer) => {
-      if (map.hasLayer(layer)) map.removeLayer(layer);
+    setSelectedLayerIds(nextIds);
+    openMapWithLayers(nextIds);
+  };
+
+  // ==========================================
+  // DAFTAR TAHUN DOKUMEN
+  // ==========================================
+
+  const years = useMemo(() => {
+    return Array.from(
+      new Set(documents.map((item) => item.year))
+    ).sort((a, b) => b - a);
+  }, [documents]);
+
+  // ==========================================
+  // FILTER DOKUMEN
+  // ==========================================
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+
+    const result = documents.filter((item) => {
+      const searchableText = [
+        item.title,
+        item.category,
+        item.description,
+        item.year,
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      const matchQuery =
+        !q || searchableText.includes(q);
+
+      const matchCategory =
+        category === "Semua kategori" ||
+        item.category === category;
+
+      const matchFormat =
+        format === "Semua format" ||
+        item.format === format;
+
+      const matchYear =
+        year === "Semua tahun" ||
+        String(item.year) === year;
+
+      return (
+        matchQuery &&
+        matchCategory &&
+        matchFormat &&
+        matchYear
+      );
     });
-    dataLayersRef.current = {};
 
-    if (searchHighlightRef.current) {
-      map.removeLayer(searchHighlightRef.current);
-      searchHighlightRef.current = null;
-    }
+    return [...result].sort((a, b) => {
+      if (sort === "A–Z") {
+        return a.title.localeCompare(b.title);
+      }
 
-    Object.values(baseLayersRef.current).forEach((layer) => {
-      if (map.hasLayer(layer)) map.removeLayer(layer);
+      if (sort === "Terlama") {
+        return (
+          a.year - b.year ||
+          a.title.localeCompare(b.title)
+        );
+      }
+
+      return (
+        b.year - a.year ||
+        a.title.localeCompare(b.title)
+      );
     });
-    baseLayersRef.current.osm?.addTo(map);
+  }, [documents, query, category, format, year, sort]);
 
-    setBasemap("osm");
-    setEnabled({});
-    setLegendGeometry({});
-    setLocationSearch("");
-    setSearchResults([]);
-    setSearchMessage("");
-    map.setView([-7.7972, 110.3688], 13, { animate: true });
-    window.setTimeout(() => map.invalidateSize(), 150);
+  // ==========================================
+  // RESET FILTER
+  // ==========================================
+
+  const resetFilters = () => {
+    setQuery("");
+    setCategory("Semua kategori");
+    setFormat("Semua format");
+    setYear("Semua tahun");
+    setSort("Terbaru");
   };
-
-  const toggleFullscreen = () => {
-    const workspace = document.querySelector(".map-workspace");
-
-    if (!document.fullscreenElement) {
-      workspace?.requestFullscreen?.();
-    } else {
-      document.exitFullscreen?.();
-    }
-  };
-
-  const activeLegendItems = [
-    ...groups.flatMap((group) =>
-      group.items
-        .filter((item) => enabled[item.id])
-        .map((item) => ({
-          id: item.id,
-          label: item.label,
-          color: getLayerColor(item.id),
-          geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
-          symbolStyle: getLayerSymbolStyle(
-            item.id,
-            legendGeometry[item.id] || "polygon"
-          ),
-        }))
-    ),
-    ...uploadedLayers
-      .filter((item) => enabled[item.id])
-      .map((item) => ({
-        id: item.id,
-        label: item.label,
-        color: getLayerColor(item.id),
-        geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
-        symbolStyle: getLayerSymbolStyle(
-          item.id,
-          legendGeometry[item.id] || "polygon"
-        ),
-      })),
-  ];
 
   return (
-    <section className="map-workspace">
-      <div id="sigelora-map" className="leaflet-map" />
+    <main className={styles["catalog-page"]}>
+      <BrandHeader active="catalog" />
 
-      <form
-        className="map-search"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <Search size={19} />
+      <section className={styles["catalog-shell"]}>
+        <div className={styles["catalog-intro"]}>
+          <div className={styles["catalog-eyebrow"]}>
+            <span>✦</span> DELH · JALAN KOTA YOGYAKARTA
+          </div>
 
-        <input
-          value={locationSearch}
-          onChange={(event) => setLocationSearch(event.target.value)}
-          placeholder="Cari nama jalan, kelurahan, atau kemantren..."
-          aria-label="Cari nama jalan, kelurahan, atau kemantren"
-        />
+          <h1>
+            Katalog Data <em>& Dokumen</em>
+          </h1>
 
-        <button
-          type="button"
-          title="Hapus pencarian"
-          aria-label="Hapus pencarian"
-          onClick={clearLocationSearch}
-          disabled={!locationSearch && !searchResults.length && !searchMessage}
+          <p>
+            Pusat informasi dan dokumen pendukung untuk penyusunan
+            Dokumen Evaluasi Lingkungan Hidup (DELH) Jalan Kota
+            Yogyakarta.
+          </p>
+        </div>
+
+        {/* STATISTIK DAN PENCARIAN */}
+
+        <div className={styles["catalog-search-panel"]}>
+          <label className={styles["catalog-search"]}>
+            <span>⌕</span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={category === "Data Spasial" ? "Cari nama layer atau file GeoJSON..." : "Cari nama dokumen, kategori, atau kata kunci..."}
+            />
+          </label>
+
+          <div className={styles["catalog-stats"]}>
+            <div>
+              <span>Total dokumen</span>
+              <strong>
+                {documents.length.toString().padStart(2, "0")}
+              </strong>
+            </div>
+
+            <div>
+              <span>Kategori</span>
+              <strong>
+                {categories.length.toString().padStart(2, "0")}
+              </strong>
+            </div>
+
+            <div>
+              <span>Format file</span>
+              <strong>
+                {new Set(documents.map((item) => item.format))
+                  .size.toString()
+                  .padStart(2, "0")}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        {/* KATEGORI */}
+
+        <section className={styles["catalog-section"]}>
+          <div className={styles["catalog-section-heading"]}>
+            <div>
+              <span className={styles["catalog-kicker"]}>
+                JELAJAHI
+              </span>
+              <h2>Kategori Dokumen</h2>
+            </div>
+
+            <p>
+              Pilih kategori untuk mempersempit daftar dokumen.
+            </p>
+          </div>
+
+          <div className={styles["catalog-category-grid"]}>
+            {categories.map((item) => (
+              <button
+                key={item.name}
+                type="button"
+                className={`
+                  ${styles["catalog-category-card"]}
+                  ${styles[item.tone]}
+                  ${category === item.name ? styles.active : ""}
+                `}
+                onClick={() =>
+                  setCategory(
+                    category === item.name
+                      ? "Semua kategori"
+                      : item.name
+                  )
+                }
+              >
+                <span className={styles["catalog-category-symbol"]}>
+                  {item.icon}
+                </span>
+
+                <span className={styles["catalog-category-name"]}>
+                  {item.name}
+                </span>
+
+                <span className={styles["catalog-category-detail"]}>
+                  {item.detail}
+                </span>
+
+                <span className={styles["catalog-category-arrow"]}>
+                  ↗
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* DAFTAR DOKUMEN */}
+
+        <section
+          className={`${styles["catalog-section"]} ${styles["catalog-list-section"]}`}
         >
-          <X size={18} />
-        </button>
+          <div className={styles["catalog-section-heading"]}>
+            <div>
+              <span className={styles["catalog-kicker"]}>
+                PERPUSTAKAAN DIGITAL
+              </span>
+              <h2>{category === "Data Spasial" ? "Katalog Data Spasial" : category === "Semua kategori" ? "Semua Dokumen" : `Dokumen ${category}`}</h2>
+            </div>
 
-        <button
-          type="button"
-          title="Posisi Pengguna"
-          aria-label="Posisi Pengguna"
-          onClick={goToUserLocation}
-        >
-          <Crosshair size={19} />
-        </button>
-      </form>
+            <span className={styles["catalog-result-count"]}>
+              {category === "Data Spasial"
+                ? spatialLoading
+                  ? "Memuat data spasial..."
+                  : `${spatialLayers.length} layer tersedia`
+                : loading
+                  ? "Memuat dokumen..."
+                  : `${filtered.length} dokumen ditemukan`}
+            </span>
+          </div>
 
-      {(searching || searchResults.length > 0 || searchMessage) && (
-        <div
-          className="map-search-results"
-          style={{
-            position: "absolute",
-            top: 64,
-            left: 16,
-            zIndex: 1200,
-            width: "min(560px, calc(100% - 32px))",
-            maxHeight: 320,
-            overflowY: "auto",
-            background: "#FFFFFF",
-            border: "1px solid #DCE7DF",
-            borderRadius: 14,
-            boxShadow: "0 8px 28px rgba(20, 50, 35, 0.16)",
-            padding: 8,
-          }}
-        >
-          {searching && <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>Mencari data GeoJSON…</div>}
-          {!searching && searchMessage && (
-            <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>{searchMessage}</div>
-          )}
-          {!searching && searchResults.map((result, index) => (
+          {/* FILTER DOKUMEN */}
+
+          {category !== "Data Spasial" && (
+          <div className={styles["catalog-filters"]}>
+            <label>
+              <span>Kategori</span>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="Semua kategori">
+                  Semua kategori
+                </option>
+
+                {categories.map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span>Format file</span>
+              <select
+                value={format}
+                onChange={(e) => setFormat(e.target.value)}
+              >
+                <option value="Semua format">
+                  Semua format
+                </option>
+
+                {FORMATS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span>Tahun</span>
+              <select
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+              >
+                <option value="Semua tahun">
+                  Semua tahun
+                </option>
+
+                {years.map((item) => (
+                  <option key={item} value={String(item)}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span>Urutkan</span>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="Terbaru">Terbaru</option>
+                <option value="Terlama">Terlama</option>
+                <option value="A–Z">A–Z</option>
+              </select>
+            </label>
+
             <button
               type="button"
-              className="map-search-result"
-              key={`${result.layerId}-${index}`}
-              onClick={() => selectSearchResult(result)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                width: "100%",
-                gap: 4,
-                padding: "10px 12px",
-                border: 0,
-                borderRadius: 9,
-                background: "#FFFFFF",
-                color: "#173B2E",
-                textAlign: "left",
-                cursor: "pointer",
-              }}
+              className={styles["catalog-reset"]}
+              onClick={resetFilters}
             >
-              <strong>{result.title}</strong>
-              <span style={{ color: "#718078", fontSize: 12 }}>
-                {result.layerLabel}
-                {result.subtitle ? ` • ${result.subtitle}` : ""}
-              </span>
+              Reset filter
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+          )}
 
-      <div className="basemap-switch">
-        {basemapOptions.map((option) => (
-          <button
-            type="button"
-            key={option.id}
-            className={basemap === option.id ? "selected" : ""}
-            onClick={() => setBasemap(option.id)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+          {/* ISI KATALOG */}
 
-      {basemapMessage && (
-        <div className="basemap-message">
-          {basemapMessage}
-        </div>
-      )}
-
-      <div className="map-controls">
-        <button
-          className="fullscreen-control"
-          title="Layar penuh"
-          type="button"
-          onClick={toggleFullscreen}
-        >
-          <Maximize />
-        </button>
-
-        <button
-          type="button"
-          title="Perbesar"
-          onClick={() => zoom(1)}
-        >
-          <Plus />
-        </button>
-
-        <button
-          type="button"
-          title="Perkecil"
-          onClick={() => zoom(-1)}
-        >
-          <Minus />
-        </button>
-
-        <button
-          type="button"
-          title="Posisi Pengguna"
-          onClick={goToUserLocation}
-        >
-          <LocateFixed />
-        </button>
-
-        <button
-          type="button"
-          title="Reset tampilan peta"
-          onClick={refreshMap}
-        >
-          <RefreshCw />
-        </button>
-      </div>
-
-      <button
-        type="button"
-        className={
-          sidebarOpen
-            ? "sidebar-collapse open"
-            : "sidebar-collapse"
-        }
-        onClick={() => setSidebarOpen((value) => !value)}
-        title={
-          sidebarOpen
-            ? "Sembunyikan layer"
-            : "Tampilkan layer"
-        }
-      >
-        <ChevronLeft size={19} />
-      </button>
-
-      <aside
-        className={
-          sidebarOpen
-            ? "layer-sidebar"
-            : "layer-sidebar hidden"
-        }
-      >
-        <div className="sidebar-heading">
-          <span>
-            <Layers size={22} />
-            Layer Data
-          </span>
-        </div>
-
-        <div className="layer-search">
-          <Search size={17} />
-
-          <input
-            value={layerSearch}
-            onChange={(event) => setLayerSearch(event.target.value)}
-            placeholder="Cari layer..."
-          />
-        </div>
-
-        <div className="layer-groups">
-          <section
-            className="layer-group"
-            style={{
-              padding: "12px",
-              marginBottom: "14px",
-              border: "1px solid #dcebe1",
-              borderRadius: "16px",
-              background: "#f7fbf8",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "8px",
-                marginBottom: catalogLayersOnMap.length > 0 ? "10px" : "0",
-              }}
-            >
-              <strong style={{ color: "#174b38", fontSize: "14px" }}>
-                Layer dari Katalog
-              </strong>
-              <span
-                style={{
-                  padding: "3px 8px",
-                  borderRadius: "999px",
-                  background: "#e2f4e8",
-                  color: "#08784f",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {catalogLayersOnMap.length} aktif
-              </span>
-            </div>
-
-            {catalogLayersOnMap.length > 0 ? (
-              <div style={{ display: "grid", gap: "8px" }}>
-                {catalogLayersOnMap.map((item) => (
-                  <div
-                    key={item.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "8px",
-                    }}
-                  >
-                    <span
-                      title={item.label}
-                      style={{
-                        minWidth: 0,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        color: "#40564b",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void removeCatalogLayer(item.id)}
-                      disabled={!mapReady || !!loadingLayers[item.id]}
-                      title={`Keluarkan ${item.label} dari peta`}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        flexShrink: 0,
-                        border: 0,
-                        borderRadius: "8px",
-                        padding: "6px 8px",
-                        background: "#fff0f0",
-                        color: "#a33d3d",
-                        fontSize: "11px",
-                        fontWeight: 600,
-                        cursor: loadingLayers[item.id] ? "wait" : "pointer",
-                        opacity: loadingLayers[item.id] ? 0.55 : 1,
-                      }}
-                    >
-                      <X size={13} />
-                      {loadingLayers[item.id] ? "Memuat" : "Keluarkan"}
-                    </button>
-                  </div>
-                ))}
+          <div className={styles["catalog-document-list"]}>
+            {category === "Data Spasial" && spatialLoading && (
+              <div className={styles["catalog-empty"]}>
+                <h3>Memuat katalog data spasial...</h3>
+                <p>Mengambil daftar GeoJSON dari Cloudflare R2.</p>
               </div>
-            ) : (
-              <p style={{ margin: 0, color: "#829188", fontSize: "12px", lineHeight: 1.5 }}>
-                Belum ada layer tambahan. Pilih data melalui Katalog Data Spasial.
-              </p>
             )}
-          </section>
 
-          {filteredGroups.map((group) => {
-            const isOpen = openGroups.includes(group.title);
-
-            return (
-              <section className="layer-group" key={group.title}>
-                <button
-                  type="button"
-                  className="group-title"
-                  onClick={() => toggleGroup(group.title)}
-                >
-                  {group.title}
-
-                  <span>
-                    {isOpen ? (
-                      <ChevronUp size={18} />
-                    ) : (
-                      <ChevronDown size={18} />
-                    )}
-                  </span>
+            {category === "Data Spasial" && !spatialLoading && spatialError && (
+              <div className={styles["catalog-empty"]}>
+                <h3>Katalog data spasial belum dapat dimuat</h3>
+                <p>{spatialError}</p>
+                <button type="button" onClick={() => window.location.reload()}>
+                  Coba lagi
                 </button>
+              </div>
+            )}
 
-                {isOpen && (
-                  <div className="layer-items">
-                    {group.items.map((item) => (
-                      <div className="layer-item" key={item.id}>
-                        <span
-                          className="layer-symbol"
-                          style={{ background: item.color }}
-                        />
+            {category === "Data Spasial" && !spatialLoading && !spatialError &&
+              spatialLayers
+                .filter((item) => {
+                  const q = query.trim().toLowerCase();
+                  return !q || item.label.toLowerCase().includes(q) || item.objectKey.toLowerCase().includes(q);
+                })
+                .map((item) => {
+                  const isSelected = selectedLayerIds.includes(item.id);
+                  const sizeLabel = item.size >= 1024 * 1024
+                    ? `${(item.size / (1024 * 1024)).toFixed(2)} MB`
+                    : `${(item.size / 1024).toFixed(1)} KB`;
 
-                        <span>{item.label}</span>
+                  return (
+                    <article className={styles["catalog-document"]} key={item.id}>
+                      <span className={styles["catalog-file-icon"]} style={{ color: "#16845b", background: "#e8f6ef" }}>
+                        GEO
+                      </span>
 
+                      <div className={styles["catalog-document-main"]}>
+                        <h3>{item.label}</h3>
+                        <p>Data spasial berformat GeoJSON yang tersimpan di Cloudflare R2.</p>
+                        <div className={styles["catalog-document-meta"]}>
+                          <span>GeoJSON</span>
+                          <i />
+                          <span>{sizeLabel}</span>
+                          {item.lastModified && (
+                            <>
+                              <i />
+                              <span>{new Date(item.lastModified).toLocaleDateString("id-ID")}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={styles["catalog-document-actions"]}>
                         <button
                           type="button"
-                          className={
-                            loadingLayers[item.id]
-                              ? "toggle loading"
-                              : enabled[item.id]
-                                ? "toggle on"
-                                : "toggle"
-                          }
-                          onClick={() => toggleLayer(item.id)}
-                          disabled={!mapReady || !!loadingLayers[item.id]}
-                          aria-label={`Tampilkan ${item.label}`}
-                          aria-pressed={!!enabled[item.id]}
+                          onClick={() => toggleSpatialLayer(item.id)}
+                          style={{
+                            border: "0",
+                            borderRadius: "9px",
+                            padding: "9px 12px",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                            fontSize: "12px",
+                            whiteSpace: "nowrap",
+                            color: isSelected ? "#9b3d3d" : "#08784f",
+                            background: isSelected ? "#fff0f0" : "#e8f6ef",
+                          }}
                         >
-                          <i />
+                          {isSelected ? "Keluarkan dari peta" : "Masukkan ke peta"}
                         </button>
                       </div>
-                    ))}
+                    </article>
+                  );
+                })}
+
+            {category === "Data Spasial" && !spatialLoading && !spatialError &&
+              spatialLayers.filter((item) => {
+                const q = query.trim().toLowerCase();
+                return !q || item.label.toLowerCase().includes(q) || item.objectKey.toLowerCase().includes(q);
+              }).length === 0 && (
+                <div className={styles["catalog-empty"]}>
+                  <span>⌕</span>
+                  <h3>Data spasial belum tersedia</h3>
+                  <p>Unggah file GeoJSON terlebih dahulu melalui halaman Update Data. Data yang diunggah akan muncul di katalog ini dan tidak langsung ditampilkan pada peta.</p>
+                </div>
+              )}
+
+            {category !== "Data Spasial" && loading && (
+              <div className={styles["catalog-empty"]}>
+                <h3>Memuat katalog dokumen...</h3>
+                <p>
+                  Mengambil daftar dokumen dari Cloudflare R2.
+                </p>
+              </div>
+            )}
+
+            {category !== "Data Spasial" && !loading && loadError && (
+              <div className={styles["catalog-empty"]}>
+                <h3>Katalog belum dapat dimuat</h3>
+                <p>{loadError}</p>
+
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
+
+            {category !== "Data Spasial" &&
+              !loading &&
+              !loadError &&
+              filtered.map((item) => (
+                <article
+                  className={styles["catalog-document"]}
+                  key={item.id}
+                >
+                  <FileIcon format={item.format} />
+
+                  <div className={styles["catalog-document-main"]}>
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
+
+                    <div className={styles["catalog-document-meta"]}>
+                      <span>{item.category}</span>
+                      <i />
+                      <span>{item.year}</span>
+                      <i />
+                      <span>{item.format}</span>
+                    </div>
                   </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      </aside>
 
-      {activeLegendItems.length > 0 && (
-        <div className="map-legend" aria-label="Legenda layer aktif">
-          <strong>LEGENDA PETA</strong>
-          {activeLegendItems.map((item) => (
-            <div className="legend-item" key={item.id}>
-              <i
-                className={`legend-symbol ${item.geometry}`}
-                style={{
-                  display: "inline-block",
-                  flex: "0 0 22px",
-                  width: item.geometry === "line" ? 22 : 14,
-                  height: item.geometry === "line" ? 0 : 14,
-                  marginRight: 9,
-                  backgroundColor:
-                    item.geometry === "line"
-                      ? "transparent"
-                      : hexToRgba(
-                          item.symbolStyle.color,
-                          item.geometry === "point"
-                            ? item.symbolStyle.pointFillOpacity
-                            : item.symbolStyle.polygonFillOpacity
-                        ),
-                  border:
-                    item.geometry === "line"
-                      ? "none"
-                      : `${item.geometry === "point" ? item.symbolStyle.pointWeight : item.symbolStyle.polygonWeight}px solid ${item.symbolStyle.color}`,
-                  borderTop:
-                    item.geometry === "line"
-                      ? `${item.symbolStyle.lineWeight}px solid ${item.symbolStyle.color}`
-                      : undefined,
-                  borderRadius: item.geometry === "point" ? "50%" : 1,
-                  boxSizing: "border-box",
-                }}
-              />
-              <span>{item.label}</span>
-            </div>
-          ))}
-        </div>
-      )}
+                  <div className={styles["catalog-document-actions"]}>
+                    <span
+                      className={`${styles["catalog-format-pill"]} ${
+                        styles[item.format.toLowerCase()]
+                      }`}
+                    >
+                      {item.format}
+                    </span>
 
-      {!mapReady && (
-        <div className="map-loading">
-          Memuat peta Kota Yogyakarta…
-        </div>
-      )}
-    </section>
+                    {item.url ? (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Buka ${item.title}`}
+                      >
+                        ↗
+                      </a>
+                    ) : (
+                      <span
+                        className={styles["catalog-no-file"]}
+                        title="Tautan file belum tersedia"
+                      >
+                        Belum tersedia
+                      </span>
+                    )}
+                  </div>
+                </article>
+              ))}
+
+            {category !== "Data Spasial" &&
+              !loading &&
+              !loadError &&
+              filtered.length === 0 && (
+                <div className={styles["catalog-empty"]}>
+                  <span>⌕</span>
+                  <h3>Dokumen tidak ditemukan</h3>
+                  <p>
+                    Coba ubah kata kunci atau filter yang digunakan.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                  >
+                    Hapus semua filter
+                  </button>
+                </div>
+              )}
+          </div>
+
+          <p className={styles["catalog-note"]}>
+            {category === "Data Spasial"
+              ? "Data spasial ditampilkan dari Cloudflare R2. Pilih layer untuk memasukkannya ke peta; layer tidak ditampilkan secara otomatis."
+              : "Dokumen ditampilkan otomatis dari penyimpanan Cloudflare R2."}
+          </p>
+        </section>
+      </section>
+    </main>
   );
 }
