@@ -10,6 +10,7 @@ import {
   ChartNoAxesColumn,
   Layers3,
   FileText,
+  UploadCloud,
   Menu,
   X,
 } from "lucide-react";
@@ -17,7 +18,7 @@ import {
 export default function BrandHeader({
   active,
 }: {
-  active: "home" | "map";
+  active: "home" | "map" | "upload";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -95,6 +96,15 @@ export default function BrandHeader({
         >
           <Map />
           <span>Peta</span>
+        </Link>
+
+        <Link
+          href="/upload"
+          className={active === "upload" ? "nav-link active" : "nav-link"}
+          onClick={closeMenu}
+        >
+          <UploadCloud />
+          <span>Upload Data</span>
         </Link>
 
         <Link
