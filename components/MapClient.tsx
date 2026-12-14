@@ -18,7 +18,7 @@ import {
 import type * as Leaflet from "leaflet";
 import type { Feature, FeatureCollection } from "geojson";
 import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
-import "leaflet/dist/leaflet.css";
+import styles from "./MapClient.module.css";\nimport "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 type LayerItem = {
@@ -1136,11 +1136,11 @@ export default function MapClient() {
   ];
 
   return (
-    <section className="map-workspace">
-      <div id="sigelora-map" className="leaflet-map" />
+    <section className={styles.map-workspace}>
+      <div id="sigelora-map" className={styles.leaflet-map} />
 
       <div
-        className="map-search-container"
+        className={"map-search-container"}
         style={{
           position: "absolute",
           top: "max(12px, env(safe-area-inset-top))",
@@ -1159,7 +1159,7 @@ export default function MapClient() {
         }}
       >
       <form
-        className="map-search"
+        className={styles.map-search}
         onSubmit={(event) => event.preventDefault()}
         style={{
           position: "relative",
@@ -1203,7 +1203,7 @@ export default function MapClient() {
 
       {(searching || searchResults.length > 0 || searchMessage) && (
         <div
-          className="map-search-results"
+          className={"map-search-results"}
           style={{
             position: "relative",
             top: "auto",
@@ -1227,9 +1227,9 @@ export default function MapClient() {
             boxSizing: "border-box",
           }}
         >
-          {searching && <div className="map-search-status" style={{ padding: "8px 10px", color: "#64756D", fontSize: 12 }}>Mencari data GeoJSON…</div>}
+          {searching && <div className={"map-search-status"} style={{ padding: "8px 10px", color: "#64756D", fontSize: 12 }}>Mencari data GeoJSON…</div>}
           {!searching && searchMessage && (
-            <div className="map-search-status" style={{ padding: "8px 10px", color: "#64756D", fontSize: 12 }}>{searchMessage}</div>
+            <div className={"map-search-status"} style={{ padding: "8px 10px", color: "#64756D", fontSize: 12 }}>{searchMessage}</div>
           )}
           {!searching && searchResults.map((result, index) => {
             const previous = searchResults[index - 1];
@@ -1251,7 +1251,7 @@ export default function MapClient() {
                 )}
                 <button
                   type="button"
-                  className="map-search-result"
+                  className={"map-search-result"}
                   onClick={() => selectSearchResult(result)}
                   style={{
                     display: "flex",
@@ -1283,12 +1283,12 @@ export default function MapClient() {
       )}
       </div>
 
-      <div className="basemap-switch">
+      <div className={styles.basemap-switch}>
         {basemapOptions.map((option) => (
           <button
             type="button"
             key={option.id}
-            className={basemap === option.id ? "selected" : ""}
+            className={basemap === option.id ? styles.selected : ""}
             onClick={() => setBasemap(option.id)}
           >
             {option.label}
@@ -1297,14 +1297,14 @@ export default function MapClient() {
       </div>
 
       {basemapMessage && (
-        <div className="basemap-message">
+        <div className={"basemap-message"}>
           {basemapMessage}
         </div>
       )}
 
-      <div className="map-controls">
+      <div className={styles.map-controls}>
         <button
-          className="fullscreen-control"
+          className={styles.fullscreen-control}
           title="Layar penuh"
           type="button"
           onClick={toggleFullscreen}
@@ -1349,8 +1349,8 @@ export default function MapClient() {
         type="button"
         className={
           sidebarOpen
-            ? "sidebar-collapse open"
-            : "sidebar-collapse"
+            ? `${styles["sidebar-collapse"]} ${styles.open}`
+            : styles["sidebar-collapse"]
         }
         onClick={() => setSidebarOpen((value) => !value)}
         title={
@@ -1365,18 +1365,18 @@ export default function MapClient() {
       <aside
         className={
           sidebarOpen
-            ? "layer-sidebar"
-            : "layer-sidebar hidden"
+            ? styles["layer-sidebar"]
+            : `${styles["layer-sidebar"]} ${styles.hidden}`
         }
       >
-        <div className="sidebar-heading">
+        <div className={styles.sidebar-heading}>
           <span>
             <Layers size={22} />
             Layer Data
           </span>
         </div>
 
-        <div className="layer-search">
+        <div className={styles.layer-search}>
           <Search size={17} />
 
           <input
@@ -1386,9 +1386,9 @@ export default function MapClient() {
           />
         </div>
 
-        <div className="layer-groups">
+        <div className={styles.layer-groups}>
           <section
-            className="layer-group"
+            className={styles.layer-group}
             style={{
               padding: "12px",
               marginBottom: "14px",
@@ -1487,10 +1487,10 @@ export default function MapClient() {
             const isOpen = openGroups.includes(group.title);
 
             return (
-              <section className="layer-group" key={group.title}>
+              <section className={styles.layer-group} key={group.title}>
                 <button
                   type="button"
-                  className="group-title"
+                  className={styles.group-title}
                   onClick={() => toggleGroup(group.title)}
                 >
                   {group.title}
@@ -1505,11 +1505,11 @@ export default function MapClient() {
                 </button>
 
                 {isOpen && (
-                  <div className="layer-items">
+                  <div className={styles.layer-items}>
                     {group.items.map((item) => (
-                      <div className="layer-item" key={item.id}>
+                      <div className={styles.layer-item} key={item.id}>
                         <span
-                          className="layer-symbol"
+                          className={styles.layer-symbol}
                           style={{ background: item.color }}
                         />
 
@@ -1519,10 +1519,10 @@ export default function MapClient() {
                           type="button"
                           className={
                             loadingLayers[item.id]
-                              ? "toggle loading"
+                              ? `${styles.toggle} loading`
                               : enabled[item.id]
-                                ? "toggle on"
-                                : "toggle"
+                                ? `${styles.toggle} ${styles.on}`
+                                : styles.toggle
                           }
                           onClick={() => toggleLayer(item.id)}
                           disabled={!mapReady || !!loadingLayers[item.id]}
@@ -1543,7 +1543,7 @@ export default function MapClient() {
 
       {activeLegendItems.length > 0 && (
         <div
-          className="map-legend"
+          className={styles.map-legend}
           aria-label="Legenda layer aktif"
           style={{
             boxSizing: "border-box",
@@ -1569,7 +1569,7 @@ export default function MapClient() {
           </strong>
           {activeLegendItems.map((item) => (
             <div
-              className="legend-item"
+              className={"legend-item"}
               key={item.id}
               style={{
                 display: "flex",
@@ -1638,7 +1638,7 @@ export default function MapClient() {
       )}
 
       {!mapReady && (
-        <div className="map-loading">
+        <div className={styles.map-loading}>
           Memuat peta Kota Yogyakarta…
         </div>
       )}
