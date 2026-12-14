@@ -1596,7 +1596,7 @@ button {
   position: absolute !important;
   top: auto !important;
   right: clamp(8px, 1.2vw, 18px) !important;
-  bottom: clamp(10px, 1.8vh, 22px) !important;
+  bottom: clamp(55px, 8vh, 85px) !important;
   left: auto !important;
   width: max-content;
   min-width: min(180px, calc(100% - 24px));
