@@ -16,7 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type * as Leaflet from "leaflet";
-
+import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -33,55 +33,103 @@ type LayerGroup = {
 
 type BasemapType = "osm" | "ortho" | "satellite";
 
-const groups: LayerGroup[] = [
+const layerGroups: { title: string; ids: string[] }[] = [
+  {
+    title: "Bangunan",
+    ids: ["kawasan_kumuh", "pembangunan_gedung"],
+  },
+  {
+    title: "Atribut Jalan",
+    ids: [
+      "cermin_jalan",
+      "high_mes_tower",
+      "kamera_pengawas",
+      "lampu_jalan",
+      "lampu_lalu_lintas",
+      "rambu_lalu_lintas",
+    ],
+  },
+  {
+    title: "Halte",
+    ids: ["titik_halte", "jalur_halte_trans"],
+  },
+  {
+    title: "Infrastruktur Pendukung",
+    ids: ["hidran", "papan_tanah_negara", "rantai_pasok", "reklame", "titik_bench_mark"],
+  },
+  {
+    title: "Jaringan Drainase",
+    ids: ["inlet", "manhole_drainase", "saluran_air_hujan", "sumur_resapan", "zona_drainase"],
+  },
+  {
+    title: "Jaringan Fiber Optik",
+    ids: [
+      "kabel_fiber_optik",
+      "manhole_fiber_optik",
+      "tiang_fiber_optik",
+    ],
+  },
+  {
+    title: "Jaringan IPAL",
+    ids: [
+      "manhole_saluran_air_limbah",
+      "pipa_glontor",
+      "pipa_induk",
+      "pipa_lateral",
+    ],
+  },
   {
     title: "Jaringan Jalan",
-    items: [
-      { id: "roads_eval", label: "Ruas Jalan Evaluasi", color: "#f5c400" },
-      { id: "roads_city", label: "Jalan Kota", color: "#f59e0b" },
-      { id: "roads_local", label: "Jalan Lingkungan", color: "#d97706" },
-      { id: "roads_other", label: "Jaringan Lainnya", color: "#b45309" },
+    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
+  },
+  {
+    title: "Jaringan Listrik",
+    ids: [
+      "jaringan_kabel_listrik_tegangan_menengah",
+      "jaringan_kabel_listrik_tegangan_rendah",
+      "rumah_kabel",
+      "trafo_listrik",
+      "tiang_listrik",
     ],
+  },
+  {
+    title: "Jaringan PDAM",
+    ids: ["jaringan_pdam"],
+  },
+  {
+    title: "Sungai",
+    ids: ["titik_talud_sungai", "talud_code"],
   },
   {
     title: "Batas Administrasi",
-    items: [
-      { id: "district", label: "Batas Kecamatan", color: "#ffffff" },
-      { id: "village", label: "Batas Kelurahan", color: "#a3e635" },
-    ],
-  },
-  {
-    title: "Komponen Lingkungan",
-    items: [
-      { id: "survey", label: "Titik Survei", color: "#16a34a" },
-      { id: "air_quality", label: "Kualitas Udara", color: "#38bdf8" },
-      { id: "water_quality", label: "Kualitas Air", color: "#0ea5e9" },
-      { id: "noise", label: "Kebisingan", color: "#a855f7" },
-      { id: "vegetation", label: "Vegetasi", color: "#65a30d" },
-      { id: "landuse", label: "Penggunaan Lahan", color: "#d6b779" },
-    ],
-  },
-  {
-    title: "Sarana Prasarana",
-    items: [
-      { id: "drainage", label: "Drainase", color: "#38bdf8" },
-      { id: "street_light", label: "Lampu Jalan", color: "#facc15" },
-    ],
-  },
-  {
-    title: "Data Pendukung",
-    items: [
-      { id: "building", label: "Bangunan", color: "#c08457" },
-      { id: "ortho", label: "Ortofoto", color: "#86a873" },
+    ids: [
+      "batas_administrasi_kampung",
+      "batas_administrasi_kelurahan",
+      "batas_administrasi_kemantren",
+      "batas_administrasi_kota",
+      "batas_administrasi_rw",
     ],
   },
 ];
 
-const initialEnabled: Record<string, boolean> = {
-  roads_eval: true,
-  district: true,
-  survey: true,
-};
+const groups: LayerGroup[] = layerGroups.map((group) => ({
+  title: group.title,
+  items: group.ids.flatMap((id): LayerItem[] => {
+    const asset = r2LayerAssets.find((item) => item.id === id);
+
+    if (!asset) return [];
+
+    return [
+      {
+        id: asset.id,
+        label: asset.label,
+        color: "#16A085",
+      },
+    ];
+  }),
+}));
+
+const initialEnabled: Record<string, boolean> = {};
 
 const basemapOptions: { id: BasemapType; label: string }[] = [
   { id: "osm", label: "OSM" },
@@ -93,12 +141,14 @@ export default function MapClient() {
   const mapRef = useRef<Leaflet.Map | null>(null);
   const baseLayersRef = useRef<Record<string, Leaflet.Layer>>({});
   const dataLayersRef = useRef<Record<string, Leaflet.Layer>>({});
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const loadingLayersRef = useRef<Record<string, boolean>>({});
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openGroups, setOpenGroups] = useState<string[]>([
-    "Jaringan Jalan",
+    "Bangunan",
+    "Atribut Jalan",
     "Batas Administrasi",
-    "Komponen Lingkungan",
   ]);
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(initialEnabled);
@@ -106,6 +156,7 @@ export default function MapClient() {
   const [layerSearch, setLayerSearch] = useState("");
   const [locationSearch, setLocationSearch] = useState("");
   const [mapReady, setMapReady] = useState(false);
+  const [loadingLayers, setLoadingLayers] = useState<Record<string, boolean>>({});
   const [basemapMessage, setBasemapMessage] = useState("");
 
   useEffect(() => {
@@ -121,6 +172,8 @@ export default function MapClient() {
         ]);
 
         if (!alive) return;
+
+        leafletRef.current = L;
 
         maplibre.setWorkerUrl(
           new URL(
@@ -161,7 +214,7 @@ export default function MapClient() {
         const orthoUrl = process.env.NEXT_PUBLIC_ORTHO_TILE_URL;
 
         const ortho = orthoUrl
-          ? L.tileLayer("https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/%7Bz%7D/%7Bx%7D/%7By%7D.png", {
+          ? L.tileLayer(orthoUrl, {
               maxZoom: 22,
               attribution: "Ortofoto Kota Yogyakarta",
             })
@@ -174,72 +227,6 @@ export default function MapClient() {
         };
 
         osm.addTo(map);
-
-        const base = process.env.NEXT_PUBLIC_R2_BASE_URL?.replace(
-          /\/$/,
-          ""
-        );
-
-        const roadsFile =
-          process.env.NEXT_PUBLIC_ROADS_GEOJSON ||
-          "ruas_jalan_evaluasi.geojson";
-
-        const boundaryFile =
-          process.env.NEXT_PUBLIC_BOUNDARY_GEOJSON ||
-          "batas_kota.geojson";
-
-        const loadGeoJson = async (
-          id: string,
-          url: string,
-          style: Leaflet.PathOptions
-        ) => {
-          try {
-            const response = await fetch(url);
-
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-
-            const geojson = await response.json();
-
-            if (!alive || !map) return;
-
-            const layer = L.geoJSON(geojson, {
-              style: () => style,
-            });
-
-            dataLayersRef.current[id] = layer;
-
-            if (initialEnabled[id]) {
-              layer.addTo(map);
-            }
-          } catch (error) {
-            console.warn(`Layer ${id} belum dapat dimuat:`, error);
-          }
-        };
-
-        if (base) {
-          await Promise.all([
-            loadGeoJson(
-              "roads_eval",
-              `${base}/${roadsFile}`,
-              {
-                color: "#f5c400",
-                weight: 4,
-                opacity: 0.95,
-              }
-            ),
-            loadGeoJson(
-              "district",
-              `${base}/${boundaryFile}`,
-              {
-                color: "#ffffff",
-                weight: 3,
-                fillOpacity: 0,
-              }
-            ),
-          ]);
-        }
 
         if (alive) {
           setMapReady(true);
@@ -292,22 +279,6 @@ export default function MapClient() {
 
     if (!map) return;
 
-    Object.entries(dataLayersRef.current).forEach(([id, layer]) => {
-      if (enabled[id] && !map.hasLayer(layer)) {
-        layer.addTo(map);
-      }
-
-      if (!enabled[id] && map.hasLayer(layer)) {
-        map.removeLayer(layer);
-      }
-    });
-  }, [enabled, mapReady]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-
-    if (!map) return;
-
     const timer = window.setTimeout(() => {
       map.invalidateSize();
     }, 250);
@@ -315,11 +286,115 @@ export default function MapClient() {
     return () => window.clearTimeout(timer);
   }, [sidebarOpen]);
 
-  const toggleLayer = (id: string) => {
-    setEnabled((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+  const toggleLayer = async (id: string) => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+
+    console.log("TES TOGGLE:", id);
+    console.log("TES MAP:", !!map);
+    console.log("TES LEAFLET:", !!L);
+
+    if (!map || !L) {
+      console.error("Peta atau Leaflet belum siap.");
+      return;
+    }
+
+    const existingLayer = dataLayersRef.current[id];
+
+    if (existingLayer) {
+      if (map.hasLayer(existingLayer)) {
+        map.removeLayer(existingLayer);
+        setEnabled((prev) => ({ ...prev, [id]: false }));
+      } else {
+        existingLayer.addTo(map);
+        setEnabled((prev) => ({ ...prev, [id]: true }));
+      }
+      return;
+    }
+
+    if (loadingLayersRef.current[id]) return;
+
+    const asset = r2LayerAssets.find(
+      (item) => item.id === id && item.format === "geojson"
+    );
+
+    if (!asset) {
+      console.error("Data GeoJSON tidak ditemukan untuk ID:", id);
+      return;
+    }
+
+    const url = getPublicR2ObjectUrl(asset.objectKey);
+
+    if (!url) {
+      console.error("NEXT_PUBLIC_R2_BASE_URL belum diatur.");
+      alert("URL Cloudflare Worker belum diatur.");
+      return;
+    }
+
+    loadingLayersRef.current[id] = true;
+    setLoadingLayers((prev) => ({ ...prev, [id]: true }));
+
+    try {
+      console.log("Memuat GeoJSON:", url);
+
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${asset.objectKey}`);
+      }
+
+      const geojson = await response.json();
+
+      if (!mapRef.current || mapRef.current !== map) return;
+
+      const colors: Record<string, string> = {
+        batas_administrasi_kota: "#E6FF00",
+        batas_administrasi_kemantren: "#00D4FF",
+        batas_administrasi_kelurahan: "#FFB000",
+        batas_administrasi_kampung: "#FF65C3",
+        batas_administrasi_rw: "#FFFFFF",
+        jaringan_pdam: "#168BFF",
+        saluran_air_hujan: "#00B7FF",
+        manhole_drainase: "#FF8A00",
+        inlet: "#00E0C6",
+        jalan_inspeksi: "#FFD43B",
+        trotoar: "#F472B6",
+        rumija: "#A78BFA",
+        titik_talud_sungai: "#00C2A8",
+        talud_code: "#38BDF8",
+      };
+
+      const color = colors[id] || "#16A085";
+      const layer = L.geoJSON(geojson, {
+        style: () => ({
+          color,
+          weight: 2,
+          opacity: 0.95,
+          fillColor: color,
+          fillOpacity: 0.18,
+        }),
+        pointToLayer: (_feature, latlng) =>
+          L.circleMarker(latlng, {
+            radius: 6,
+            color: "#FFFFFF",
+            weight: 1.5,
+            fillColor: color,
+            fillOpacity: 1,
+          }),
+      });
+
+      dataLayersRef.current[id] = layer;
+      layer.addTo(map);
+      setEnabled((prev) => ({ ...prev, [id]: true }));
+      console.log(`Layer berhasil dimuat: ${asset.label}`);
+    } catch (error) {
+      console.error(`Gagal memuat ${asset.label}:`, error);
+      alert(
+        `Data ${asset.label} gagal dimuat. Periksa nama file di R2 dan URL Worker.`
+      );
+    } finally {
+      loadingLayersRef.current[id] = false;
+      setLoadingLayers((prev) => ({ ...prev, [id]: false }));
+    }
   };
 
   const toggleGroup = (title: string) => {
@@ -563,11 +638,14 @@ export default function MapClient() {
                         <button
                           type="button"
                           className={
-                            enabled[item.id]
-                              ? "toggle on"
-                              : "toggle"
+                            loadingLayers[item.id]
+                              ? "toggle loading"
+                              : enabled[item.id]
+                                ? "toggle on"
+                                : "toggle"
                           }
                           onClick={() => toggleLayer(item.id)}
+                          disabled={!mapReady || !!loadingLayers[item.id]}
                           aria-label={`Tampilkan ${item.label}`}
                           aria-pressed={!!enabled[item.id]}
                         >
