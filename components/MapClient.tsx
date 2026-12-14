@@ -1142,9 +1142,38 @@ export default function MapClient() {
     <section className="map-workspace">
       <div id="sigelora-map" className="leaflet-map" />
 
+      <div
+        className="map-search-container"
+        style={{
+          position: "absolute",
+          top: "max(12px, env(safe-area-inset-top))",
+          left: "50%",
+          right: "auto",
+          transform: "translateX(-50%)",
+          zIndex: 1200,
+          width: "min(600px, calc(100% - 24px))",
+          maxWidth: "600px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "stretch",
+          gap: 8,
+          boxSizing: "border-box",
+          minWidth: 0,
+        }}
+      >
       <form
         className="map-search"
         onSubmit={(event) => event.preventDefault()}
+        style={{
+          position: "relative",
+          inset: "auto",
+          transform: "none",
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          margin: 0,
+          boxSizing: "border-box",
+        }}
       >
         <Search size={19} />
 
@@ -1179,14 +1208,17 @@ export default function MapClient() {
         <div
           className="map-search-results"
           style={{
-            position: "absolute",
-            top: 68,
-            right: 16,
+            position: "relative",
+            top: "auto",
+            right: "auto",
+            bottom: "auto",
             left: "auto",
             transform: "none",
             zIndex: 1200,
-            width: "min(600px, calc(100% - 32px))",
-            maxHeight: "min(48vh, 340px)",
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            maxHeight: "min(42dvh, 360px, calc(100dvh - 100px))",
             overflowY: "auto",
             overflowX: "hidden",
             overscrollBehavior: "contain",
@@ -1252,6 +1284,7 @@ export default function MapClient() {
           })}
         </div>
       )}
+      </div>
 
       <div className="basemap-switch">
         {basemapOptions.map((option) => (
