@@ -289,14 +289,10 @@ export default function MapClient() {
           }
         );
 
-        const orthoUrl = process.env.NEXT_PUBLIC_ORTHO_TILE_URL;
-
-        const ortho = orthoUrl
-          ? L.tileLayer("https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/%7Bz%7D/%7Bx%7D/%7By%7D.png", {
+        const ortho = L.tileLayer("https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/%7Bz%7D/%7Bx%7D/%7By%7D.png", {
               maxZoom: 22,
               attribution: "Ortofoto Kota Yogyakarta",
-            })
-          : null;
+            });
 
         baseLayersRef.current = {
           osm,
