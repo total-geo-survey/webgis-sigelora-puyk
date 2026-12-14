@@ -29,11 +29,12 @@ const DOCUMENT_CATEGORIES = [
   "Kesehatan",
   "Transportasi",
   "Lingkungan",
+  "SDA & Kondisi Fisik Wilayah",
   "Statistik & Kependudukan",
-  "Dokumen Perencanaan & Referensi",
+  "Perencanaan",
 ] as const;
 
-const DEFAULT_CATEGORY = "Dokumen Perencanaan & Referensi";
+const DEFAULT_CATEGORY = "Perencanaan";
 
 const slug = (value: string) =>
   value
