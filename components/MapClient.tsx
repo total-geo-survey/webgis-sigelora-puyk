@@ -70,16 +70,28 @@ const layerGroups: { title: string; ids: string[] }[] = [
     ],
   },
   {
-    title: "Atribut Jalan",
+    title: "Jaringan Jalan",
     ids: [
-      "cermin_jalan", "high_mes_tower",
-      "kamera_pengawas", "lampu_jalan",
-      "lampu_lalu_lintas", "rambu_lalu_lintas",
+      "jalan_kampung",
+      "jalan_kota",
+      "jalan_lingkungan",
+      "jalan_inspeksi",
+      "jalur_pemandu",
+      "jembatan",
+      "rumija",
+      "trotoar",
     ],
   },
   {
-    title: "Jaringan Jalan",
-    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
+    title: "Atribut Jalan",
+    ids: [
+      "cermin_jalan",
+      "high_mes_tower",
+      "kamera_pengawas",
+      "lampu_jalan",
+      "lampu_lalu_lintas",
+      "rambu_lalu_lintas",
+    ],
   },
   {
     title: "Bangunan",
@@ -91,12 +103,23 @@ const layerGroups: { title: string; ids: string[] }[] = [
   },
   {
     title: "Infrastruktur Pendukung",
-    ids: ["hidran", "papan_tanah_negara", "rantai_pasok", 
-          "reklame", "titik_bench_mark"],
+    ids: [
+      "hidran",
+      "papan_tanah_negara",
+      "rantai_pasok",
+      "reklame",
+      "titik_bench_mark",
+    ],
   },
   {
     title: "Jaringan Drainase",
-    ids: ["inlet", "manhole_drainase", "saluran_air_hujan", "sumur_resapan", "zona_drainase"],
+    ids: [
+      "inlet",
+      "manhole_drainase",
+      "saluran_air_hujan",
+      "sumur_resapan",
+      "zona_drainase",
+    ],
   },
   {
     title: "Jaringan Fiber Optik",
@@ -109,8 +132,10 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan IPAL",
     ids: [
-      "manhole_saluran_air_limbah", "pipa_glontor",
-      "pipa_induk", "pipa_lateral",
+      "manhole_saluran_air_limbah",
+      "pipa_glontor",
+      "pipa_induk",
+      "pipa_lateral",
     ],
   },
   {
@@ -131,7 +156,6 @@ const layerGroups: { title: string; ids: string[] }[] = [
     title: "Sungai",
     ids: ["titik_talud_sungai", "talud_code"],
   },
-
 ];
 
 
@@ -463,11 +487,7 @@ export default function MapClient() {
   const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [openGroups, setOpenGroups] = useState<string[]>([
-    "Bangunan",
-    "Atribut Jalan",
-    "Batas Administrasi",
-  ]);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(initialEnabled);
   const [legendGeometry, setLegendGeometry] = useState<Record<string, LegendGeometry>>({});
