@@ -1499,7 +1499,7 @@ button {
     bottom: 8px;
     max-width: calc(100% - 65px);
   }
-}
+
   .basemap-switch button {
     flex: 0 0 auto !important;
     width: auto !important;
