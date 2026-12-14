@@ -211,12 +211,13 @@ export default function MapClient() {
           }
         );
 
-        const ortho = orthoUrl
-          ? L.tileLayer("https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/%7Bz%7D/%7Bx%7D/%7By%7D.png", {
-              maxZoom: 22,
-              attribution: "Ortofoto Kota Yogyakarta",
-            })
-          : null;
+        const ortho = L.tileLayer(
+          "https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/{z}/{x}/{y}.png",
+          {
+            maxZoom: 22,
+            attribution: "Ortofoto Kota Yogyakarta",
+          }
+        );
 
         baseLayersRef.current = {
           osm,
