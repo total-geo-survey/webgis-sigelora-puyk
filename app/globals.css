@@ -1526,8 +1526,8 @@ button {
 /* FINAL FIX: pisahkan kontrol peta dari legenda pada layar kecil */
 @media screen and (max-width: 760px) {
   .map-workspace .map-controls {
-    top: 112px !important;
-    right: 10px !important;
+    top: 72px !important;
+    right: 12px !important;
     bottom: auto !important;
     left: auto !important;
   }
