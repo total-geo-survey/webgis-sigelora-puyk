@@ -32,6 +32,15 @@ type LayerGroup = {
   items: LayerItem[];
 };
 
+type UploadedLayer = {
+  id: string;
+  label: string;
+  objectKey: string;
+  format: "geojson";
+  lastModified: string | null;
+  size: number;
+};
+
 type BasemapType = "osm" | "ortho" | "satellite";
 
 const layerGroups: { title: string; ids: string[] }[] = [
@@ -138,6 +147,8 @@ const basemapOptions: { id: BasemapType; label: string }[] = [
   { id: "satellite", label: "Satelit" },
 ];
 
+const ORTHO_MIN_ZOOM = 18;
+
 const layerColors: Record<string, string> = {
   batas_administrasi_kota: "#E6FF00",
   batas_administrasi_kemantren: "#00D4FF",
@@ -220,6 +231,7 @@ export default function MapClient() {
   const dataLayersRef = useRef<Record<string, Leaflet.Layer>>({});
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const loadingLayersRef = useRef<Record<string, boolean>>({});
+  const autoOpenedLayerRef = useRef<Record<string, boolean>>({});
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openGroups, setOpenGroups] = useState<string[]>([
@@ -236,6 +248,37 @@ export default function MapClient() {
   const [mapReady, setMapReady] = useState(false);
   const [loadingLayers, setLoadingLayers] = useState<Record<string, boolean>>({});
   const [basemapMessage, setBasemapMessage] = useState("");
+  const [uploadedLayers, setUploadedLayers] = useState<UploadedLayer[]>([]);
+  const [requestedLayerId, setRequestedLayerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRequestedLayerId(new URLSearchParams(window.location.search).get("layer"));
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+
+    const loadUploadedLayers = async () => {
+      try {
+        const response = await fetch("/api/layers", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        if (alive && result.success && Array.isArray(result.layers)) {
+          setUploadedLayers(result.layers as UploadedLayer[]);
+        }
+      } catch (error) {
+        console.error("Gagal memperbarui daftar layer unggahan:", error);
+      }
+    };
+
+    loadUploadedLayers();
+    const interval = window.setInterval(loadUploadedLayers, 15000);
+
+    return () => {
+      alive = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -266,7 +309,7 @@ export default function MapClient() {
         map = L.map(el, {
           zoomControl: false,
           minZoom: 1,
-          maxZoom: 19,
+          maxZoom: 22,
           maxBounds: [
             [180, -Infinity],
             [-180, Infinity],
@@ -292,7 +335,7 @@ export default function MapClient() {
         const ortho = L.tileLayer(
           "https://web-pupr.s3.ap-southeast-2.amazonaws.com/ortho2/{z}/{x}/{y}.png",
           {
-            minZoom: 18,
+            minZoom: ORTHO_MIN_ZOOM,
             maxZoom: 22,
             attribution: "Ortofoto Kota Yogyakarta",
           }
@@ -341,9 +384,10 @@ export default function MapClient() {
 
     if (selectedLayer) {
       selectedLayer.addTo(map);
-        if (basemap === "ortho") {
-      map.setZoom(18, { animate: true });
-    }
+
+      if (basemap === "ortho") {
+        map.setZoom(ORTHO_MIN_ZOOM, { animate: true });
+      }
     }
 
     if (basemap === "ortho" && !selectedLayer) {
@@ -395,9 +439,9 @@ export default function MapClient() {
 
     if (loadingLayersRef.current[id]) return;
 
-    const asset = r2LayerAssets.find(
-      (item) => item.id === id && item.format === "geojson"
-    );
+    const asset =
+      r2LayerAssets.find((item) => item.id === id && item.format === "geojson") ??
+      uploadedLayers.find((item) => item.id === id && item.format === "geojson");
 
     if (!asset) {
       console.error("Data GeoJSON tidak ditemukan untuk ID:", id);
@@ -478,6 +522,15 @@ export default function MapClient() {
     }
   };
 
+  useEffect(() => {
+    if (!mapReady || !requestedLayerId) return;
+    if (autoOpenedLayerRef.current[requestedLayerId]) return;
+    if (!uploadedLayers.some((item) => item.id === requestedLayerId)) return;
+
+    autoOpenedLayerRef.current[requestedLayerId] = true;
+    void toggleLayer(requestedLayerId);
+  }, [mapReady, requestedLayerId, uploadedLayers]);
+
   const toggleGroup = (title: string) => {
     setOpenGroups((prev) =>
       prev.includes(title)
@@ -486,9 +539,21 @@ export default function MapClient() {
     );
   };
 
+  const allGroups = useMemo<LayerGroup[]>(() => {
+    const dynamicItems: LayerItem[] = uploadedLayers.map((item) => ({
+      id: item.id,
+      label: item.label,
+      color: getLayerColor(item.id),
+    }));
+
+    return dynamicItems.length
+      ? [...groups, { title: "Data Tambahan", items: dynamicItems }]
+      : groups;
+  }, [uploadedLayers]);
+
   const filteredGroups = useMemo(
     () =>
-      groups
+      allGroups
         .map((group) => ({
           ...group,
           items: group.items.filter((item) =>
@@ -496,7 +561,7 @@ export default function MapClient() {
           ),
         }))
         .filter((group) => group.items.length > 0),
-    [layerSearch]
+    [allGroups, layerSearch]
   );
 
   const zoom = (delta: number) => {
@@ -551,7 +616,7 @@ export default function MapClient() {
     }
   };
 
-  const activeLegendItems = groups.flatMap((group) =>
+  const activeLegendItems = allGroups.flatMap((group) =>
     group.items
       .filter((item) => enabled[item.id])
       .map((item) => ({
