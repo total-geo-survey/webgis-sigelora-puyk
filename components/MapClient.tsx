@@ -1446,7 +1446,6 @@ export default function MapClient() {
                       : undefined,
                   borderRadius: item.geometry === "point" ? "50%" : 1,
                   boxSizing: "border-box",
-                  flexShrink: 0,
                   position: "relative",
                 }}
               />
