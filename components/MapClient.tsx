@@ -1402,19 +1402,31 @@ export default function MapClient() {
             LEGENDA PETA
           </strong>
           {activeLegendItems.map((item) => (
-            <div className="legend-item" key={item.id}>
+            <div
+              className="legend-item"
+              key={item.id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                minWidth: 0,
+                overflow: "visible",
+              }}
+            >
               <i
                 className={`legend-symbol ${item.geometry}`}
                 style={{
-                  display: "inline-block",
-                  flex: item.geometry === "line" ? "0 0 22px" : "0 0 14px",
-                  width: item.geometry === "line" ? 22 : 14,
-                  minWidth: item.geometry === "line" ? 22 : 14,
-                  maxWidth: item.geometry === "line" ? 22 : 14,
-                  height: item.geometry === "line" ? 0 : 14,
-                  minHeight: item.geometry === "line" ? 0 : 14,
+                  display: "block",
+                  flex: item.geometry === "line" ? "0 0 22px" : "0 0 16px",
+                  flexShrink: 0,
+                  width: item.geometry === "line" ? 22 : 16,
+                  minWidth: item.geometry === "line" ? 22 : 16,
+                  maxWidth: item.geometry === "line" ? 22 : 16,
+                  height: item.geometry === "line" ? 0 : 16,
+                  minHeight: item.geometry === "line" ? 0 : 16,
                   alignSelf: "center",
-                  marginRight: 9,
+                  marginLeft: 1,
+                  marginRight: 10,
+                  overflow: "visible",
                   backgroundColor:
                     item.geometry === "line"
                       ? "transparent"
@@ -1434,9 +1446,11 @@ export default function MapClient() {
                       : undefined,
                   borderRadius: item.geometry === "point" ? "50%" : 1,
                   boxSizing: "border-box",
+                  flexShrink: 0,
+                  position: "relative",
                 }}
               />
-              <span>{item.label}</span>
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{item.label}</span>
             </div>
           ))}
         </div>
