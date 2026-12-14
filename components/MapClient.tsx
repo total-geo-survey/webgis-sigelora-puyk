@@ -288,9 +288,37 @@ const createPopupContent = (
           line-height:1.4;
         ">${entries.length} atribut</div>
       </div>
-      <div style="
+      <style>
+        .sigelora-popup-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: #AAB8AF transparent;
+          overflow-x: hidden !important;
+        }
+        .sigelora-popup-scroll::-webkit-scrollbar {
+          width: 4px;
+          height: 0;
+        }
+        .sigelora-popup-scroll::-webkit-scrollbar-thumb {
+          background: #AAB8AF;
+          border-radius: 999px;
+        }
+        .sigelora-popup-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .sigelora-feature-popup .leaflet-popup-content {
+          overflow-x: hidden !important;
+          scrollbar-width: none;
+        }
+        .sigelora-feature-popup .leaflet-popup-content::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
+      </style>
+      <div class="sigelora-popup-scroll" style="
         max-height:250px;
         overflow-y:auto;
+        overflow-x:hidden;
         background:#FFFFFF;
       ">
         ${rows}
