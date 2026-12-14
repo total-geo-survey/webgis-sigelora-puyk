@@ -50,7 +50,6 @@ export default function UploadPage() {
     <main className="upload-page">
       <BrandHeader active="upload" />
       <section className="upload-shell">
-        <Link href="/peta" className="upload-back"><ArrowLeft size={17} /> Kembali ke Peta</Link>
         <div className="upload-heading">
           <span className="upload-eyebrow"><CloudUpload size={17} /> MANAJEMEN DATA SPASIAL</span>
           <h1>Upload Data GeoJSON</h1>
