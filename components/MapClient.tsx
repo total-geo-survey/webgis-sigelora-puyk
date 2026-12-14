@@ -392,10 +392,29 @@ export default function MapClient() {
   const [loadingLayers, setLoadingLayers] = useState<Record<string, boolean>>({});
   const [basemapMessage, setBasemapMessage] = useState("");
   const [uploadedLayers, setUploadedLayers] = useState<UploadedLayer[]>([]);
-  const [requestedLayerId, setRequestedLayerId] = useState<string | null>(null);
+  const [requestedLayerIds, setRequestedLayerIds] = useState<string[]>([]);
 
+  // Baca pilihan layer dari URL (prioritas) atau pilihan terakhir di Katalog Data Spasial.
   useEffect(() => {
-    setRequestedLayerId(new URLSearchParams(window.location.search).get("layer"));
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("layers") || params.get("layer");
+    let ids = fromUrl
+      ? fromUrl.split(",").map((id) => id.trim()).filter(Boolean)
+      : [];
+
+    if (ids.length === 0) {
+      try {
+        const saved = window.localStorage.getItem("sigelora-selected-layers");
+        const parsed: unknown = saved ? JSON.parse(saved) : [];
+        if (Array.isArray(parsed)) {
+          ids = parsed.filter((item): item is string => typeof item === "string");
+        }
+      } catch (error) {
+        console.error("Gagal membaca pilihan layer dari katalog:", error);
+      }
+    }
+
+    setRequestedLayerIds(Array.from(new Set(ids)));
   }, []);
 
   useEffect(() => {
@@ -669,13 +688,16 @@ export default function MapClient() {
   };
 
   useEffect(() => {
-    if (!mapReady || !requestedLayerId) return;
-    if (autoOpenedLayerRef.current[requestedLayerId]) return;
-    if (!uploadedLayers.some((item) => item.id === requestedLayerId)) return;
+    if (!mapReady || requestedLayerIds.length === 0 || uploadedLayers.length === 0) return;
 
-    autoOpenedLayerRef.current[requestedLayerId] = true;
-    void toggleLayer(requestedLayerId);
-  }, [mapReady, requestedLayerId, uploadedLayers]);
+    requestedLayerIds.forEach((id) => {
+      if (autoOpenedLayerRef.current[id]) return;
+      if (!uploadedLayers.some((item) => item.id === id)) return;
+
+      autoOpenedLayerRef.current[id] = true;
+      void toggleLayer(id);
+    });
+  }, [mapReady, requestedLayerIds, uploadedLayers]);
 
   const toggleGroup = (title: string) => {
     setOpenGroups((prev) =>
@@ -685,21 +707,50 @@ export default function MapClient() {
     );
   };
 
-  const allGroups = useMemo<LayerGroup[]>(() => {
-    const dynamicItems: LayerItem[] = uploadedLayers.map((item) => ({
-      id: item.id,
-      label: item.label,
-      color: getLayerColor(item.id),
-    }));
+  // Mengeluarkan layer katalog langsung dari peta sekaligus memperbarui pilihan tersimpan.
+  const removeCatalogLayer = async (id: string) => {
+    if (loadingLayers[id]) return;
 
-    return dynamicItems.length
-      ? [...groups, { title: "Data Tambahan", items: dynamicItems }]
-      : groups;
-  }, [uploadedLayers]);
+    if (enabled[id]) {
+      await toggleLayer(id);
+    }
 
+    const nextIds = requestedLayerIds.filter((item) => item !== id);
+    setRequestedLayerIds(nextIds);
+
+    try {
+      window.localStorage.setItem(
+        "sigelora-selected-layers",
+        JSON.stringify(nextIds)
+      );
+
+      // Sinkronkan URL agar layer yang dikeluarkan tidak aktif kembali saat halaman dimuat ulang.
+      const params = new URLSearchParams(window.location.search);
+      params.delete("layer");
+      if (nextIds.length > 0) {
+        params.set("layers", nextIds.join(","));
+      } else {
+        params.delete("layers");
+      }
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        query ? `${window.location.pathname}?${query}` : window.location.pathname
+      );
+    } catch (error) {
+      console.error("Gagal memperbarui pilihan layer katalog:", error);
+    }
+  };
+
+  const catalogLayersOnMap = uploadedLayers.filter(
+    (item) => requestedLayerIds.includes(item.id) || enabled[item.id]
+  );
+
+  // Sidebar menampilkan layer katalog aktif dan layer bawaan SIGELORA.
   const filteredGroups = useMemo(
     () =>
-      allGroups
+      groups
         .map((group) => ({
           ...group,
           items: group.items.filter((item) =>
@@ -707,7 +758,7 @@ export default function MapClient() {
           ),
         }))
         .filter((group) => group.items.length > 0),
-    [allGroups, layerSearch]
+    [layerSearch]
   );
 
   const zoom = (delta: number) => {
@@ -947,20 +998,34 @@ export default function MapClient() {
     }
   };
 
-  const activeLegendItems = allGroups.flatMap((group) =>
-    group.items
+  const activeLegendItems = [
+    ...groups.flatMap((group) =>
+      group.items
+        .filter((item) => enabled[item.id])
+        .map((item) => ({
+          id: item.id,
+          label: item.label,
+          color: getLayerColor(item.id),
+          geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
+          symbolStyle: getLayerSymbolStyle(
+            item.id,
+            legendGeometry[item.id] || "polygon"
+          ),
+        }))
+    ),
+    ...uploadedLayers
       .filter((item) => enabled[item.id])
       .map((item) => ({
         id: item.id,
         label: item.label,
         color: getLayerColor(item.id),
-        geometry: legendGeometry[item.id] || "polygon",
+        geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
         symbolStyle: getLayerSymbolStyle(
           item.id,
           legendGeometry[item.id] || "polygon"
         ),
-      }))
-  );
+      })),
+  ];
 
   return (
     <section className="map-workspace">
@@ -1156,6 +1221,102 @@ export default function MapClient() {
         </div>
 
         <div className="layer-groups">
+          <section
+            className="layer-group"
+            style={{
+              padding: "12px",
+              marginBottom: "14px",
+              border: "1px solid #dcebe1",
+              borderRadius: "16px",
+              background: "#f7fbf8",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+                marginBottom: catalogLayersOnMap.length > 0 ? "10px" : "0",
+              }}
+            >
+              <strong style={{ color: "#174b38", fontSize: "14px" }}>
+                Layer dari Katalog
+              </strong>
+              <span
+                style={{
+                  padding: "3px 8px",
+                  borderRadius: "999px",
+                  background: "#e2f4e8",
+                  color: "#08784f",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {catalogLayersOnMap.length} aktif
+              </span>
+            </div>
+
+            {catalogLayersOnMap.length > 0 ? (
+              <div style={{ display: "grid", gap: "8px" }}>
+                {catalogLayersOnMap.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                    }}
+                  >
+                    <span
+                      title={item.label}
+                      style={{
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        color: "#40564b",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {item.label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void removeCatalogLayer(item.id)}
+                      disabled={!mapReady || !!loadingLayers[item.id]}
+                      title={`Keluarkan ${item.label} dari peta`}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        flexShrink: 0,
+                        border: 0,
+                        borderRadius: "8px",
+                        padding: "6px 8px",
+                        background: "#fff0f0",
+                        color: "#a33d3d",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        cursor: loadingLayers[item.id] ? "wait" : "pointer",
+                        opacity: loadingLayers[item.id] ? 0.55 : 1,
+                      }}
+                    >
+                      <X size={13} />
+                      {loadingLayers[item.id] ? "Memuat" : "Keluarkan"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ margin: 0, color: "#829188", fontSize: "12px", lineHeight: 1.5 }}>
+                Belum ada layer tambahan. Pilih data melalui Katalog Data Spasial.
+              </p>
+            )}
+          </section>
+
           {filteredGroups.map((group) => {
             const isOpen = openGroups.includes(group.title);
 
