@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type * as Leaflet from "leaflet";
-import type { FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection } from "geojson";
 import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -41,6 +41,21 @@ type UploadedLayer = {
 };
 
 type BasemapType = "osm" | "ortho" | "satellite";
+
+type LocalSearchResult = {
+  layerId: string;
+  layerLabel: string;
+  title: string;
+  subtitle: string;
+  feature: Feature;
+};
+
+const SEARCH_LAYER_CONFIG = [
+  { id: "jalan_lingkungan", fields: ["nama_jalan", "kemantren", "kelurahan"], nameField: "nama_jalan", regionFields: ["kelurahan", "kemantren"] },
+  { id: "jalan_kota", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"] },
+  { id: "batas_administrasi_kemantren", fields: ["nama", "kecamatan"], nameField: "nama", regionFields: ["kecamatan"] },
+  { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan"], nameField: "nama", regionFields: ["kelurahan", "kecamatan"] },
+];
 
 const layerGroups: { title: string; ids: string[] }[] = [
   {
@@ -231,6 +246,8 @@ export default function MapClient() {
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const loadingLayersRef = useRef<Record<string, boolean>>({});
   const autoOpenedLayerRef = useRef<Record<string, boolean>>({});
+  const searchDataCacheRef = useRef<Record<string, FeatureCollection>>({});
+  const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openGroups, setOpenGroups] = useState<string[]>([
@@ -244,6 +261,9 @@ export default function MapClient() {
   const [basemap, setBasemap] = useState<BasemapType>("osm");
   const [layerSearch, setLayerSearch] = useState("");
   const [locationSearch, setLocationSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<LocalSearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchMessage, setSearchMessage] = useState("");
   const [mapReady, setMapReady] = useState(false);
   const [loadingLayers, setLoadingLayers] = useState<Record<string, boolean>>({});
   const [basemapMessage, setBasemapMessage] = useState("");
@@ -575,34 +595,193 @@ export default function MapClient() {
     }
   };
 
-  const goToCity = () => {
-    mapRef.current?.setView([-7.7972, 110.3688], 13);
+  const goToUserLocation = () => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!navigator.geolocation) {
+      setSearchMessage("Browser ini tidak mendukung fitur lokasi.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        map.setView([coords.latitude, coords.longitude], 17, { animate: true });
+        setSearchMessage("");
+      },
+      (error) => {
+        const message =
+          error.code === error.PERMISSION_DENIED
+            ? "Izin lokasi ditolak. Aktifkan izin lokasi pada browser."
+            : error.code === error.POSITION_UNAVAILABLE
+              ? "Lokasi pengguna tidak dapat ditemukan."
+              : "Waktu pencarian lokasi habis. Coba lagi.";
+        setSearchMessage(message);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    );
   };
 
-  const searchLocation = () => {
-    const query = locationSearch.trim();
+  const searchLocation = async () => {
+    const query = locationSearch.trim().toLocaleLowerCase("id");
+    if (!query) {
+      setSearchResults([]);
+      setSearchMessage("");
+      return;
+    }
 
-    if (!query) return;
+    setSearching(true);
+    setSearchMessage("");
 
-    const url =
-      `https://nominatim.openstreetmap.org/search?format=json&q=` +
-      `${encodeURIComponent(query + ", Yogyakarta")}&limit=1`;
-
-    fetch(url)
-      .then((response) => response.json())
-      .then((items: { lat: string; lon: string }[]) => {
-        if (items[0]) {
-          mapRef.current?.setView(
-            [Number(items[0].lat), Number(items[0].lon)],
-            16
+    try {
+      const searchableLayers = await Promise.all(
+        SEARCH_LAYER_CONFIG.map(async (config) => {
+          const asset = r2LayerAssets.find(
+            (item) => item.id === config.id && item.format === "geojson"
           );
+          if (!asset) return { config, asset: null, data: null };
+
+          let data = searchDataCacheRef.current[config.id];
+          if (!data) {
+            const url = getPublicR2ObjectUrl(asset.objectKey);
+            if (!url) throw new Error("URL data GeoJSON belum tersedia.");
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`Gagal memuat ${asset.label}.`);
+            data = (await response.json()) as FeatureCollection;
+            searchDataCacheRef.current[config.id] = data;
+          }
+          return { config, asset, data };
+        })
+      );
+
+      const results: LocalSearchResult[] = [];
+      for (const item of searchableLayers) {
+        if (!item.asset || !item.data) continue;
+
+        for (const feature of item.data.features) {
+          const properties = (feature.properties || {}) as Record<string, unknown>;
+          const matched = item.config.fields.some((field: string) => {
+            const value = properties[field];
+            if (value === null || value === undefined || value === "") return false;
+            const normalized = String(value).trim().toLocaleLowerCase("id");
+            return normalized !== "-" && normalized.includes(query);
+          });
+          if (!matched) continue;
+
+          const rawTitle = properties[item.config.nameField];
+          const title =
+            rawTitle !== null && rawTitle !== undefined &&
+            String(rawTitle).trim() !== "" && String(rawTitle).trim() !== "-"
+              ? String(rawTitle)
+              : item.asset.label;
+          const subtitle = item.config.regionFields
+            .map((field: string) => properties[field])
+            .filter((value: unknown) =>
+              value !== null && value !== undefined &&
+              String(value).trim() !== "" && String(value).trim() !== "-"
+            )
+            .map(String)
+            .join(" • ");
+
+          results.push({
+            layerId: item.config.id,
+            layerLabel: item.asset.label,
+            title,
+            subtitle,
+            feature: feature as Feature,
+          });
+          if (results.length >= 30) break;
         }
-      })
-      .catch(() => undefined);
+        if (results.length >= 30) break;
+      }
+
+      setSearchResults(results);
+      setSearchMessage(
+        results.length
+          ? `${results.length}${results.length === 30 ? "+" : ""} hasil ditemukan`
+          : "Tidak ada data yang cocok dengan pencarian."
+      );
+    } catch (error) {
+      console.error("Pencarian data lokal gagal:", error);
+      setSearchResults([]);
+      setSearchMessage("Pencarian gagal. Periksa koneksi dan data GeoJSON di R2.");
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const selectSearchResult = (result: LocalSearchResult) => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!map || !L) return;
+
+    if (searchHighlightRef.current) {
+      map.removeLayer(searchHighlightRef.current);
+      searchHighlightRef.current = null;
+    }
+
+    const highlight = L.geoJSON(
+      { type: "FeatureCollection", features: [result.feature] } as FeatureCollection,
+      {
+        style: {
+          color: "#FF3B30",
+          weight: 5,
+          opacity: 1,
+          fillColor: "#FFD60A",
+          fillOpacity: 0.3,
+        },
+        pointToLayer: (_feature, latlng) =>
+          L.circleMarker(latlng, {
+            radius: 10,
+            color: "#FFFFFF",
+            weight: 3,
+            fillColor: "#FF3B30",
+            fillOpacity: 1,
+          }),
+      }
+    );
+
+    highlight.addTo(map);
+    searchHighlightRef.current = highlight;
+    const bounds = highlight.getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 18, animate: true });
+    }
+
+    setLocationSearch(result.title);
+    setSearchResults([]);
+    setSearchMessage(
+      `${result.layerLabel}${result.subtitle ? ` • ${result.subtitle}` : ""}`
+    );
   };
 
   const refreshMap = () => {
-    mapRef.current?.invalidateSize();
+    const map = mapRef.current;
+    if (!map) return;
+
+    Object.values(dataLayersRef.current).forEach((layer) => {
+      if (map.hasLayer(layer)) map.removeLayer(layer);
+    });
+    dataLayersRef.current = {};
+
+    if (searchHighlightRef.current) {
+      map.removeLayer(searchHighlightRef.current);
+      searchHighlightRef.current = null;
+    }
+
+    Object.values(baseLayersRef.current).forEach((layer) => {
+      if (map.hasLayer(layer)) map.removeLayer(layer);
+    });
+    baseLayersRef.current.osm?.addTo(map);
+
+    setBasemap("osm");
+    setEnabled({});
+    setLegendGeometry({});
+    setLocationSearch("");
+    setSearchResults([]);
+    setSearchMessage("");
+    map.setView([-7.7972, 110.3688], 13, { animate: true });
+    window.setTimeout(() => map.invalidateSize(), 150);
   };
 
   const toggleFullscreen = () => {
@@ -642,18 +821,41 @@ export default function MapClient() {
         <input
           value={locationSearch}
           onChange={(event) => setLocationSearch(event.target.value)}
-          placeholder="Cari lokasi atau ruas jalan..."
+          placeholder="Cari nama jalan, kelurahan, atau kemantren..."
           aria-label="Cari lokasi atau ruas jalan"
         />
 
         <button
           type="button"
-          title="Lokasi Kota Yogyakarta"
-          onClick={goToCity}
+          title="Posisi Pengguna"
+          onClick={goToUserLocation}
         >
           <Crosshair size={19} />
         </button>
       </form>
+
+      {(searching || searchResults.length > 0 || searchMessage) && (
+        <div className="map-search-results">
+          {searching && <div className="map-search-status">Mencari data GeoJSON…</div>}
+          {!searching && searchMessage && (
+            <div className="map-search-status">{searchMessage}</div>
+          )}
+          {!searching && searchResults.map((result, index) => (
+            <button
+              type="button"
+              className="map-search-result"
+              key={`${result.layerId}-${index}`}
+              onClick={() => selectSearchResult(result)}
+            >
+              <strong>{result.title}</strong>
+              <span>
+                {result.layerLabel}
+                {result.subtitle ? ` • ${result.subtitle}` : ""}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="basemap-switch">
         {basemapOptions.map((option) => (
@@ -702,15 +904,15 @@ export default function MapClient() {
 
         <button
           type="button"
-          title="Kembali ke Yogyakarta"
-          onClick={goToCity}
+          title="Posisi Pengguna"
+          onClick={goToUserLocation}
         >
           <LocateFixed />
         </button>
 
         <button
           type="button"
-          title="Refresh ukuran peta"
+          title="Reset tampilan peta"
           onClick={refreshMap}
         >
           <RefreshCw />
