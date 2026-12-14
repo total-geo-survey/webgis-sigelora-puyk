@@ -35,6 +35,21 @@ type DocumentsApiResponse = {
   documents: ApiDocument[];
 };
 
+type SpatialLayer = {
+  id: string;
+  label: string;
+  objectKey: string;
+  format: "geojson";
+  lastModified: string | null;
+  size: number;
+};
+
+type LayersApiResponse = {
+  success: boolean;
+  message?: string;
+  layers: SpatialLayer[];
+};
+
 const categories = [
   {
     name: "Kesehatan",
@@ -71,6 +86,12 @@ const categories = [
     icon: "▤",
     detail: "RTRW, RDTR, dan dokumen rencana",
     tone: "rose",
+  },
+  {
+    name: "Data Spasial",
+    icon: "⌖",
+    detail: "Layer GeoJSON untuk ditampilkan pada peta",
+    tone: "green",
   },
 ];
 
@@ -131,6 +152,11 @@ export default function KatalogDataPage() {
   const [format, setFormat] = useState("Semua format");
   const [year, setYear] = useState("Semua tahun");
   const [sort, setSort] = useState("Terbaru");
+
+  const [spatialLayers, setSpatialLayers] = useState<SpatialLayer[]>([]);
+  const [spatialLoading, setSpatialLoading] = useState(true);
+  const [spatialError, setSpatialError] = useState("");
+  const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
 
   // ==========================================
   // MEMUAT SELURUH DOKUMEN DARI R2
@@ -202,6 +228,90 @@ export default function KatalogDataPage() {
 
     return () => controller.abort();
   }, []);
+
+  // ==========================================
+  // MEMUAT DATA SPASIAL DARI R2
+  // ==========================================
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSpatialLayers() {
+      try {
+        setSpatialLoading(true);
+        setSpatialError("");
+
+        const response = await fetch("/api/layers", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil data spasial. Status: ${response.status}`);
+        }
+
+        const data: LayersApiResponse = await response.json();
+
+        if (!data.success || !Array.isArray(data.layers)) {
+          throw new Error(data.message || "Daftar data spasial dari server tidak valid.");
+        }
+
+        if (!controller.signal.aborted) {
+          setSpatialLayers(data.layers);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+
+        if (!controller.signal.aborted) {
+          setSpatialError(
+            error instanceof Error ? error.message : "Gagal memuat data spasial."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setSpatialLoading(false);
+      }
+    }
+
+    loadSpatialLayers();
+
+    return () => controller.abort();
+  }, []);
+
+  // Ambil daftar layer yang sedang dipilih untuk ditampilkan pada peta.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("sigelora-selected-layers");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setSelectedLayerIds(parsed.filter((item): item is string => typeof item === "string"));
+        }
+      }
+    } catch (error) {
+      console.error("Gagal membaca pilihan layer:", error);
+    }
+  }, []);
+
+  const openMapWithLayers = (ids: string[]) => {
+    const uniqueIds = Array.from(new Set(ids));
+    window.localStorage.setItem("sigelora-selected-layers", JSON.stringify(uniqueIds));
+
+    const params = new URLSearchParams();
+    if (uniqueIds.length > 0) params.set("layers", uniqueIds.join(","));
+
+    window.location.href = params.size > 0 ? `/peta?${params.toString()}` : "/peta";
+  };
+
+  const toggleSpatialLayer = (id: string) => {
+    const isSelected = selectedLayerIds.includes(id);
+    const nextIds = isSelected
+      ? selectedLayerIds.filter((item) => item !== id)
+      : [...selectedLayerIds, id];
+
+    setSelectedLayerIds(nextIds);
+    openMapWithLayers(nextIds);
+  };
 
   // ==========================================
   // DAFTAR TAHUN DOKUMEN
@@ -313,7 +423,7 @@ export default function KatalogDataPage() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama dokumen, kategori, atau kata kunci..."
+              placeholder={category === "Data Spasial" ? "Cari nama layer atau file GeoJSON..." : "Cari nama dokumen, kategori, atau kata kunci..."}
             />
           </label>
 
@@ -407,18 +517,23 @@ export default function KatalogDataPage() {
               <span className={styles["catalog-kicker"]}>
                 PERPUSTAKAAN DIGITAL
               </span>
-              <h2>Semua Dokumen</h2>
+              <h2>{category === "Data Spasial" ? "Katalog Data Spasial" : category === "Semua kategori" ? "Semua Dokumen" : `Dokumen ${category}`}</h2>
             </div>
 
             <span className={styles["catalog-result-count"]}>
-              {loading
-                ? "Memuat dokumen..."
-                : `${filtered.length} dokumen ditemukan`}
+              {category === "Data Spasial"
+                ? spatialLoading
+                  ? "Memuat data spasial..."
+                  : `${spatialLayers.length} layer tersedia`
+                : loading
+                  ? "Memuat dokumen..."
+                  : `${filtered.length} dokumen ditemukan`}
             </span>
           </div>
 
-          {/* FILTER */}
+          {/* FILTER DOKUMEN */}
 
+          {category !== "Data Spasial" && (
           <div className={styles["catalog-filters"]}>
             <label>
               <span>Kategori</span>
@@ -494,11 +609,98 @@ export default function KatalogDataPage() {
               Reset filter
             </button>
           </div>
+          )}
 
-          {/* ISI DAFTAR DOKUMEN */}
+          {/* ISI KATALOG */}
 
           <div className={styles["catalog-document-list"]}>
-            {loading && (
+            {category === "Data Spasial" && spatialLoading && (
+              <div className={styles["catalog-empty"]}>
+                <h3>Memuat katalog data spasial...</h3>
+                <p>Mengambil daftar GeoJSON dari Cloudflare R2.</p>
+              </div>
+            )}
+
+            {category === "Data Spasial" && !spatialLoading && spatialError && (
+              <div className={styles["catalog-empty"]}>
+                <h3>Katalog data spasial belum dapat dimuat</h3>
+                <p>{spatialError}</p>
+                <button type="button" onClick={() => window.location.reload()}>
+                  Coba lagi
+                </button>
+              </div>
+            )}
+
+            {category === "Data Spasial" && !spatialLoading && !spatialError &&
+              spatialLayers
+                .filter((item) => {
+                  const q = query.trim().toLowerCase();
+                  return !q || item.label.toLowerCase().includes(q) || item.objectKey.toLowerCase().includes(q);
+                })
+                .map((item) => {
+                  const isSelected = selectedLayerIds.includes(item.id);
+                  const sizeLabel = item.size >= 1024 * 1024
+                    ? `${(item.size / (1024 * 1024)).toFixed(2)} MB`
+                    : `${(item.size / 1024).toFixed(1)} KB`;
+
+                  return (
+                    <article className={styles["catalog-document"]} key={item.id}>
+                      <span className={styles["catalog-file-icon"]} style={{ color: "#16845b", background: "#e8f6ef" }}>
+                        GEO
+                      </span>
+
+                      <div className={styles["catalog-document-main"]}>
+                        <h3>{item.label}</h3>
+                        <p>Data spasial berformat GeoJSON yang tersimpan di Cloudflare R2.</p>
+                        <div className={styles["catalog-document-meta"]}>
+                          <span>GeoJSON</span>
+                          <i />
+                          <span>{sizeLabel}</span>
+                          {item.lastModified && (
+                            <>
+                              <i />
+                              <span>{new Date(item.lastModified).toLocaleDateString("id-ID")}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={styles["catalog-document-actions"]}>
+                        <button
+                          type="button"
+                          onClick={() => toggleSpatialLayer(item.id)}
+                          style={{
+                            border: "0",
+                            borderRadius: "9px",
+                            padding: "9px 12px",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                            fontSize: "12px",
+                            whiteSpace: "nowrap",
+                            color: isSelected ? "#9b3d3d" : "#08784f",
+                            background: isSelected ? "#fff0f0" : "#e8f6ef",
+                          }}
+                        >
+                          {isSelected ? "Keluarkan dari peta" : "Masukkan ke peta"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+
+            {category === "Data Spasial" && !spatialLoading && !spatialError &&
+              spatialLayers.filter((item) => {
+                const q = query.trim().toLowerCase();
+                return !q || item.label.toLowerCase().includes(q) || item.objectKey.toLowerCase().includes(q);
+              }).length === 0 && (
+                <div className={styles["catalog-empty"]}>
+                  <span>⌕</span>
+                  <h3>Data spasial belum tersedia</h3>
+                  <p>Unggah file GeoJSON terlebih dahulu melalui halaman Update Data. Data yang diunggah akan muncul di katalog ini dan tidak langsung ditampilkan pada peta.</p>
+                </div>
+              )}
+
+            {category !== "Data Spasial" && loading && (
               <div className={styles["catalog-empty"]}>
                 <h3>Memuat katalog dokumen...</h3>
                 <p>
@@ -507,7 +709,7 @@ export default function KatalogDataPage() {
               </div>
             )}
 
-            {!loading && loadError && (
+            {category !== "Data Spasial" && !loading && loadError && (
               <div className={styles["catalog-empty"]}>
                 <h3>Katalog belum dapat dimuat</h3>
                 <p>{loadError}</p>
@@ -521,7 +723,8 @@ export default function KatalogDataPage() {
               </div>
             )}
 
-            {!loading &&
+            {category !== "Data Spasial" &&
+              !loading &&
               !loadError &&
               filtered.map((item) => (
                 <article
@@ -573,7 +776,8 @@ export default function KatalogDataPage() {
                 </article>
               ))}
 
-            {!loading &&
+            {category !== "Data Spasial" &&
+              !loading &&
               !loadError &&
               filtered.length === 0 && (
                 <div className={styles["catalog-empty"]}>
@@ -594,8 +798,9 @@ export default function KatalogDataPage() {
           </div>
 
           <p className={styles["catalog-note"]}>
-            Dokumen ditampilkan otomatis dari penyimpanan
-            Cloudflare R2.
+            {category === "Data Spasial"
+              ? "Data spasial ditampilkan dari Cloudflare R2. Pilih layer untuk memasukkannya ke peta; layer tidak ditampilkan secara otomatis."
+              : "Dokumen ditampilkan otomatis dari penyimpanan Cloudflare R2."}
           </p>
         </section>
       </section>
