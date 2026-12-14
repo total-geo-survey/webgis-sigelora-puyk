@@ -18,6 +18,23 @@ type DocumentItem = {
   size?: number;
 };
 
+type ApiDocument = {
+  id?: string | number;
+  title?: string;
+  category?: string;
+  year?: number | string;
+  format?: string;
+  description?: string;
+  url?: string | null;
+  size?: number;
+};
+
+type DocumentsApiResponse = {
+  success: boolean;
+  message?: string;
+  documents: ApiDocument[];
+};
+
 const categories = [
   {
     name: "Kesehatan",
@@ -57,6 +74,15 @@ const categories = [
   },
 ];
 
+const FORMATS: Format[] = [
+  "PDF",
+  "XLSX",
+  "XLS",
+  "DOCX",
+  "DOC",
+  "CSV",
+];
+
 function FileIcon({ format }: { format: Format }) {
   return (
     <span
@@ -67,10 +93,32 @@ function FileIcon({ format }: { format: Format }) {
       {format === "XLSX" || format === "CSV"
         ? "▦"
         : format === "DOCX" || format === "DOC"
-        ? "W"
-        : "PDF"}
+          ? "W"
+          : "PDF"}
     </span>
   );
+}
+
+function normalizeDocument(
+  item: ApiDocument,
+  index: number
+): DocumentItem {
+  const rawFormat = String(item.format || "PDF").toUpperCase();
+
+  const format: Format = FORMATS.includes(rawFormat as Format)
+    ? (rawFormat as Format)
+    : "PDF";
+
+  return {
+    id: String(item.id ?? `document-${index}`),
+    title: String(item.title || "Dokumen tanpa judul"),
+    category: String(item.category || "Perencanaan"),
+    year: Number(item.year) || new Date().getFullYear(),
+    format,
+    description: String(item.description || ""),
+    url: item.url || null,
+    size: Number(item.size) || 0,
+  };
 }
 
 export default function KatalogDataPage() {
@@ -85,7 +133,7 @@ export default function KatalogDataPage() {
   const [sort, setSort] = useState("Terbaru");
 
   // ==========================================
-  // AMBIL DATA DOKUMEN DARI API R2
+  // MEMUAT SELURUH DOKUMEN DARI R2
   // ==========================================
 
   useEffect(() => {
@@ -108,46 +156,33 @@ export default function KatalogDataPage() {
           );
         }
 
-        const data = await response.json();
+        const data: DocumentsApiResponse = await response.json();
 
-        if (!data.success || !Array.isArray(data.documents)) {
+        if (
+          !data.success ||
+          !Array.isArray(data.documents)
+        ) {
           throw new Error(
             data.message || "Data dokumen dari server tidak valid."
           );
         }
 
-        const normalizedDocuments: DocumentItem[] = data.documents
-          .filter((item: any) => item && item.title)
-          .map((item: any, index: number) => {
-            const fileFormat = String(item.format || "PDF").toUpperCase();
-
-            return {
-              id: String(item.id ?? `document-${index}`),
-              title: String(item.title || "Dokumen tanpa judul"),
-              category: String(item.category || "Perencanaan"),
-              year: Number(item.year) || new Date().getFullYear(),
-              format: (
-                ["PDF", "XLSX", "XLS", "DOCX", "DOC", "CSV"].includes(
-                  fileFormat
-                )
-                  ? fileFormat
-                  : "PDF"
-              ) as Format,
-              description: String(item.description || ""),
-              url: item.url || null,
-              size: Number(item.size) || 0,
-            };
-          });
+        const normalizedDocuments = data.documents
+          .filter((item) => item && item.title)
+          .map((item, index) => normalizeDocument(item, index));
 
         if (!controller.signal.aborted) {
           setDocuments(normalizedDocuments);
         }
       } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
+        if (
+          error instanceof Error &&
+          error.name === "AbortError"
+        ) {
           return;
         }
 
-        console.error("Gagal memuat katalog:", error);
+        console.error("Gagal memuat katalog dokumen:", error);
 
         if (!controller.signal.aborted) {
           setLoadError(
@@ -169,7 +204,7 @@ export default function KatalogDataPage() {
   }, []);
 
   // ==========================================
-  // DAFTAR TAHUN
+  // DAFTAR TAHUN DOKUMEN
   // ==========================================
 
   const years = useMemo(() => {
@@ -179,27 +214,36 @@ export default function KatalogDataPage() {
   }, [documents]);
 
   // ==========================================
-  // FILTER DAN PENGURUTAN
+  // FILTER DOKUMEN
   // ==========================================
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     const result = documents.filter((item) => {
+      const searchableText = [
+        item.title,
+        item.category,
+        item.description,
+        item.year,
+      ]
+        .join(" ")
+        .toLowerCase();
+
       const matchQuery =
-        !q ||
-        `${item.title} ${item.category} ${item.description} ${item.year}`
-          .toLowerCase()
-          .includes(q);
+        !q || searchableText.includes(q);
 
       const matchCategory =
-        category === "Semua kategori" || item.category === category;
+        category === "Semua kategori" ||
+        item.category === category;
 
       const matchFormat =
-        format === "Semua format" || item.format === format;
+        format === "Semua format" ||
+        item.format === format;
 
       const matchYear =
-        year === "Semua tahun" || String(item.year) === year;
+        year === "Semua tahun" ||
+        String(item.year) === year;
 
       return (
         matchQuery &&
@@ -215,7 +259,10 @@ export default function KatalogDataPage() {
       }
 
       if (sort === "Terlama") {
-        return a.year - b.year;
+        return (
+          a.year - b.year ||
+          a.title.localeCompare(b.title)
+        );
       }
 
       return (
@@ -253,9 +300,12 @@ export default function KatalogDataPage() {
 
           <p>
             Pusat informasi dan dokumen pendukung untuk penyusunan
-            Dokumen Evaluasi Lingkungan Hidup (DELH) Jalan Kota Yogyakarta.
+            Dokumen Evaluasi Lingkungan Hidup (DELH) Jalan Kota
+            Yogyakarta.
           </p>
         </div>
+
+        {/* STATISTIK DAN PENCARIAN */}
 
         <div className={styles["catalog-search-panel"]}>
           <label className={styles["catalog-search"]}>
@@ -285,24 +335,28 @@ export default function KatalogDataPage() {
             <div>
               <span>Format file</span>
               <strong>
-                {
-                  new Set(documents.map((item) => item.format)).size
-                    .toString()
-                    .padStart(2, "0")
-                }
+                {new Set(documents.map((item) => item.format))
+                  .size.toString()
+                  .padStart(2, "0")}
               </strong>
             </div>
           </div>
         </div>
 
+        {/* KATEGORI */}
+
         <section className={styles["catalog-section"]}>
           <div className={styles["catalog-section-heading"]}>
             <div>
-              <span className={styles["catalog-kicker"]}>JELAJAHI</span>
+              <span className={styles["catalog-kicker"]}>
+                JELAJAHI
+              </span>
               <h2>Kategori Dokumen</h2>
             </div>
 
-            <p>Pilih kategori untuk mempersempit daftar dokumen.</p>
+            <p>
+              Pilih kategori untuk mempersempit daftar dokumen.
+            </p>
           </div>
 
           <div className={styles["catalog-category-grid"]}>
@@ -343,6 +397,8 @@ export default function KatalogDataPage() {
           </div>
         </section>
 
+        {/* DAFTAR DOKUMEN */}
+
         <section
           className={`${styles["catalog-section"]} ${styles["catalog-list-section"]}`}
         >
@@ -361,6 +417,8 @@ export default function KatalogDataPage() {
             </span>
           </div>
 
+          {/* FILTER */}
+
           <div className={styles["catalog-filters"]}>
             <label>
               <span>Kategori</span>
@@ -368,10 +426,13 @@ export default function KatalogDataPage() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
-                <option value="Semua kategori">Semua kategori</option>
-                {categories.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
+                <option value="Semua kategori">
+                  Semua kategori
+                </option>
+
+                {categories.map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.name}
                   </option>
                 ))}
               </select>
@@ -383,14 +444,15 @@ export default function KatalogDataPage() {
                 value={format}
                 onChange={(e) => setFormat(e.target.value)}
               >
-                <option value="Semua format">Semua format</option>
-                {["PDF", "XLSX", "XLS", "DOCX", "DOC", "CSV"].map(
-                  (f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  )
-                )}
+                <option value="Semua format">
+                  Semua format
+                </option>
+
+                {FORMATS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
               </select>
             </label>
 
@@ -400,10 +462,13 @@ export default function KatalogDataPage() {
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
               >
-                <option value="Semua tahun">Semua tahun</option>
-                {years.map((y) => (
-                  <option key={y} value={String(y)}>
-                    {y}
+                <option value="Semua tahun">
+                  Semua tahun
+                </option>
+
+                {years.map((item) => (
+                  <option key={item} value={String(item)}>
+                    {item}
                   </option>
                 ))}
               </select>
@@ -430,11 +495,15 @@ export default function KatalogDataPage() {
             </button>
           </div>
 
+          {/* ISI DAFTAR DOKUMEN */}
+
           <div className={styles["catalog-document-list"]}>
             {loading && (
               <div className={styles["catalog-empty"]}>
                 <h3>Memuat katalog dokumen...</h3>
-                <p>Mengambil daftar dokumen dari Cloudflare R2.</p>
+                <p>
+                  Mengambil daftar dokumen dari Cloudflare R2.
+                </p>
               </div>
             )}
 
@@ -442,6 +511,7 @@ export default function KatalogDataPage() {
               <div className={styles["catalog-empty"]}>
                 <h3>Katalog belum dapat dimuat</h3>
                 <p>{loadError}</p>
+
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
@@ -503,22 +573,29 @@ export default function KatalogDataPage() {
                 </article>
               ))}
 
-            {!loading && !loadError && filtered.length === 0 && (
-              <div className={styles["catalog-empty"]}>
-                <span>⌕</span>
-                <h3>Dokumen tidak ditemukan</h3>
-                <p>
-                  Coba ubah kata kunci atau filter yang digunakan.
-                </p>
-                <button type="button" onClick={resetFilters}>
-                  Hapus semua filter
-                </button>
-              </div>
-            )}
+            {!loading &&
+              !loadError &&
+              filtered.length === 0 && (
+                <div className={styles["catalog-empty"]}>
+                  <span>⌕</span>
+                  <h3>Dokumen tidak ditemukan</h3>
+                  <p>
+                    Coba ubah kata kunci atau filter yang digunakan.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                  >
+                    Hapus semua filter
+                  </button>
+                </div>
+              )}
           </div>
 
           <p className={styles["catalog-note"]}>
-            Dokumen ditampilkan otomatis dari penyimpanan Cloudflare R2.
+            Dokumen ditampilkan otomatis dari penyimpanan
+            Cloudflare R2.
           </p>
         </section>
       </section>
