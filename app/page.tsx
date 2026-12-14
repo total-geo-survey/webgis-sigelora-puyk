@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Map, ArrowRight, Leaf } from "lucide-react";
+import { Map, ArrowRight } from "lucide-react";
 import BrandHeader from "@/components/BrandHeader";
 
 export default function HomePage() {
@@ -10,7 +10,27 @@ export default function HomePage() {
         <div className="hero-photo" />
         <div className="hero-wash" />
         <div className="hero-content">
-          <div className="eyebrow"><Leaf size={20} /> DELH · Jalan Kota Yogyakarta</div>
+         <div className="eyebrow">
+            <Image
+              src="/logoJogja.png"
+              alt="Logo Kota Yogyakarta"
+              width={48}
+              height={48}
+              className="brand-image"
+              priority
+            />
+          
+            <Image
+              src="/logoDPUPKP.png"
+              alt="Logo DPUPKP Kota Yogyakarta"
+              width={48}
+              height={48}
+              className="brand-image"
+              priority
+            />
+          
+            <span>DELH · Jalan Kota Yogyakarta</span>
+          </div>
           <h1>Evaluasi Lingkungan Hidup (DELH) <span>Jalan Kota Yogyakarta</span></h1>
           <p>
             Platform geospasial untuk mendukung penyusunan dan analisis
