@@ -1180,26 +1180,27 @@ export default function MapClient() {
           className="map-search-results"
           style={{
             position: "absolute",
-            top: 64,
-            left: "50%",
-            transform: "translateX(-50%)",
+            top: 68,
+            right: 16,
+            left: "auto",
+            transform: "none",
             zIndex: 1200,
-            width: "min(600px, calc(100% - 24px))",
-            maxHeight: "min(55vh, 420px)",
+            width: "min(600px, calc(100% - 32px))",
+            maxHeight: "min(48vh, 340px)",
             overflowY: "auto",
             overflowX: "hidden",
             overscrollBehavior: "contain",
             background: "#FFFFFF",
             border: "1px solid #DCE7DF",
-            borderRadius: 14,
-            boxShadow: "0 8px 28px rgba(20, 50, 35, 0.16)",
-            padding: 8,
+            borderRadius: 12,
+            boxShadow: "0 6px 20px rgba(20, 50, 35, 0.13)",
+            padding: 6,
             boxSizing: "border-box",
           }}
         >
-          {searching && <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>Mencari data GeoJSON…</div>}
+          {searching && <div className="map-search-status" style={{ padding: "8px 10px", color: "#64756D", fontSize: 12 }}>Mencari data GeoJSON…</div>}
           {!searching && searchMessage && (
-            <div className="map-search-status" style={{ padding: "10px 12px", color: "#345247", fontSize: 13 }}>{searchMessage}</div>
+            <div className="map-search-status" style={{ padding: "8px 10px", color: "#64756D", fontSize: 12 }}>{searchMessage}</div>
           )}
           {!searching && searchResults.map((result, index) => {
             const previous = searchResults[index - 1];
@@ -1208,10 +1209,10 @@ export default function MapClient() {
               <div key={`${result.layerId}-${index}`}>
                 {showSection && (
                   <div style={{
-                    padding: "9px 12px 5px",
+                    padding: "7px 10px 4px",
                     color: "#16815D",
-                    fontSize: 11,
-                    fontWeight: 800,
+                    fontSize: 10,
+                    fontWeight: 700,
                     letterSpacing: "0.04em",
                     textTransform: "uppercase",
                     borderTop: index === 0 ? 0 : "1px solid #E8EFEA",
@@ -1228,10 +1229,10 @@ export default function MapClient() {
                     flexDirection: "column",
                     alignItems: "flex-start",
                     width: "100%",
-                    gap: 4,
-                    padding: "10px 12px",
+                    gap: 2,
+                    padding: "7px 10px",
                     border: 0,
-                    borderRadius: 9,
+                    borderRadius: 8,
                     background: "#FFFFFF",
                     color: "#173B2E",
                     textAlign: "left",
@@ -1240,8 +1241,8 @@ export default function MapClient() {
                     overflowWrap: "anywhere",
                   }}
                 >
-                  <strong>{result.title}</strong>
-                  <span style={{ color: "#718078", fontSize: 12, lineHeight: 1.4 }}>
+                  <strong style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.3 }}>{result.title}</strong>
+                  <span style={{ color: "#718078", fontSize: 11, lineHeight: 1.35 }}>
                     {result.layerLabel}
                     {result.subtitle ? ` • ${result.subtitle}` : ""}
                   </span>
