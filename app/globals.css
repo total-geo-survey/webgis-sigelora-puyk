@@ -1478,26 +1478,22 @@ button {
    FIX BASEMAP SWITCH - MOBILE
    Buat grup basemap mengikuti lebar tombol, bukan memenuhi layar.
    ========================================================= */
-/* MAP LEGEND - MOBILE */
 @media screen and (max-width: 760px) {
-  .map-legend {
-    left: auto !important;
-    right: 10px !important;
-    bottom: 10px;
-    min-width: 155px;
-    max-width: min(205px, calc(100% - 70px));
-    max-height: 30vh;
-    overflow-y: auto;
-    padding: 10px 12px;
-  }
-}
-
-@media screen and (max-width: 420px) {
-  .map-legend {
-    left: auto !important;
-    right: 8px !important;
-    bottom: 8px;
-    max-width: calc(100% - 65px);
+  .basemap-switch {
+    left: 50% !important;
+    right: auto !important;
+    width: max-content !important;
+    max-width: calc(100% - 24px) !important;
+    transform: translateX(-50%) !important;
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start;
+    gap: 3px;
+    padding: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 999px;
+    white-space: nowrap;
   }
 
   .basemap-switch button {
@@ -1523,5 +1519,38 @@ button {
   .basemap-switch button {
     padding: 8px 10px;
     font-size: 10px;
+  }
+}
+
+
+/* FINAL FIX: pisahkan kontrol peta dari legenda pada layar kecil */
+@media screen and (max-width: 760px) {
+  .map-workspace .map-controls {
+    top: 112px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+
+  .map-workspace .map-legend {
+    top: auto !important;
+    right: 10px !important;
+    bottom: 10px !important;
+    left: auto !important;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .map-workspace .map-controls {
+    top: 108px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+
+  .map-workspace .map-legend {
+    right: 8px !important;
+    bottom: 8px !important;
+    left: auto !important;
   }
 }
