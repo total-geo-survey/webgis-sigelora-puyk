@@ -58,6 +58,25 @@ const SEARCH_LAYER_CONFIG = [
   { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan"], nameField: "nama", regionFields: ["kelurahan", "kecamatan"] },
 ];
 
+const layerColors: Record<string, string> = {
+  batas_administrasi_kota: "#E6FF00",
+  batas_administrasi_kemantren: "#00D4FF",
+  batas_administrasi_kelurahan: "#FFB000",
+  batas_administrasi_kampung: "#FF65C3",
+  batas_administrasi_rw: "#FFFFFF",
+  jaringan_pdam: "#168BFF",
+  saluran_air_hujan: "#00B7FF",
+  manhole_drainase: "#FF8A00",
+  inlet: "#00E0C6",
+  jalan_inspeksi: "#FFD43B",
+  trotoar: "#F472B6",
+  rumija: "#A78BFA",
+  titik_talud_sungai: "#00C2A8",
+  talud_code: "#38BDF8",
+};
+
+const getLayerColor = (id: string) => layerColors[id] || "#16A085";
+
 const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Bangunan",
@@ -163,25 +182,6 @@ const basemapOptions: { id: BasemapType; label: string }[] = [
 ];
 
 const ORTHO_MIN_ZOOM = 18;
-
-const layerColors: Record<string, string> = {
-  batas_administrasi_kota: "#E6FF00",
-  batas_administrasi_kemantren: "#00D4FF",
-  batas_administrasi_kelurahan: "#FFB000",
-  batas_administrasi_kampung: "#FF65C3",
-  batas_administrasi_rw: "#FFFFFF",
-  jaringan_pdam: "#168BFF",
-  saluran_air_hujan: "#00B7FF",
-  manhole_drainase: "#FF8A00",
-  inlet: "#00E0C6",
-  jalan_inspeksi: "#FFD43B",
-  trotoar: "#F472B6",
-  rumija: "#A78BFA",
-  titik_talud_sungai: "#00C2A8",
-  talud_code: "#38BDF8",
-};
-
-const getLayerColor = (id: string) => layerColors[id] || "#16A085";
 
 type LegendGeometry = "point" | "line" | "polygon";
 
