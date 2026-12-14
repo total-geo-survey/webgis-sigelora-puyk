@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Map, ArrowRight } from "lucide-react";
 import BrandHeader from "@/components/BrandHeader";
