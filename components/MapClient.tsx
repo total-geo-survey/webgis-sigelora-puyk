@@ -41,12 +41,7 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Atribut Jalan",
     ids: [
-      "cermin_jalan",
-      "high_mes_tower",
-      "kamera_pengawas",
-      "lampu_jalan",
-      "lampu_lalu_lintas",
-      "rambu_lalu_lintas",
+      "cermin_jalan", "high_mes_tower", "kamera_pengawas", "lampu_jalan", "lampu_lalu_lintas", "rambu_lalu_lintas",
     ],
   },
   {
@@ -64,18 +59,13 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan Fiber Optik",
     ids: [
-      "kabel_fiber_optik",
-      "manhole_fiber_optik",
-      "tiang_fiber_optik",
+      "kabel_fiber_optik", "manhole_fiber_optik", "tiang_fiber_optik",
     ],
   },
   {
     title: "Jaringan IPAL",
     ids: [
-      "manhole_saluran_air_limbah",
-      "pipa_glontor",
-      "pipa_induk",
-      "pipa_lateral",
+      "manhole_saluran_air_limbah", "pipa_glontor", "pipa_induk", "pipa_lateral",
     ],
   },
   {
@@ -85,11 +75,7 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Jaringan Listrik",
     ids: [
-      "jaringan_kabel_listrik_tegangan_menengah",
-      "jaringan_kabel_listrik_tegangan_rendah",
-      "rumah_kabel",
-      "trafo_listrik",
-      "tiang_listrik",
+      "jaringan_kabel_listrik_tegangan_menengah", "jaringan_kabel_listrik_tegangan_rendah", "rumah_kabel", "trafo_listrik","tiang_listrik",
     ],
   },
   {
@@ -103,11 +89,7 @@ const layerGroups: { title: string; ids: string[] }[] = [
   {
     title: "Batas Administrasi",
     ids: [
-      "batas_administrasi_kampung",
-      "batas_administrasi_kelurahan",
-      "batas_administrasi_kemantren",
-      "batas_administrasi_kota",
-      "batas_administrasi_rw",
+      "batas_administrasi_kampung", "batas_administrasi_kelurahan", "batas_administrasi_kemantren", "batas_administrasi_kota", "batas_administrasi_rw",
     ],
   },
 ];
