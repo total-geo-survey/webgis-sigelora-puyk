@@ -218,12 +218,12 @@ const layerColors: Record<string, string> = {
   laka_2025: "#B71C1C",
   
   // HALTE
-  geologi: "#06B6D4",
-  das: "#D946EF",
+  titik_halte: "#06B6D4",
+  jalur_halte_trans: "#D946EF",
 
   // SUNGAI
-  titik_talud_sungai: "#00C2A8",
-  talud_code: "#38BDF8",
+  geologi: "#00C2A8",
+  das: "#38BDF8",
   
   // INFRASTRUKTUR PENDUKUNG
   hidran: "#DC2626",
