@@ -437,6 +437,25 @@ export const r2LayerAssets: R2LayerAsset[] = [
     objectKey: "gis/RDTR/Transportasi.geojson",
     format: "geojson",
   },
+  {
+    id: "laka_2023",
+    label: "Laka Lantas 2023",
+    objectKey: "gis/Kecelakaan/Laka 2023.geojson",
+    format: "geojson",
+  },
+  {
+    id: "laka_2024",
+    label: "Laka Lantas 2024",
+    objectKey: "gis/Kecelakaan/Laka 2024.geojson",
+    format: "geojson",
+  },
+  {
+    id: "laka_2025",
+    label: "Laka Lantas 2025",
+    objectKey: "gis/Kecelakaan/Laka 2025.geojson",
+    format: "geojson",
+  },
+
 
 ];
 
