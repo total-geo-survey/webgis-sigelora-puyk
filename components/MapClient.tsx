@@ -149,6 +149,8 @@ const layerGroups: { title: string; ids: string[] }[] = [
       "udara_2022",
       "udara_2023",
       "udara_2024",
+      "geologi",
+      "das",
     ],
   },
   {
@@ -216,9 +218,13 @@ const layerColors: Record<string, string> = {
   laka_2025: "#B71C1C",
   
   // HALTE
-  titik_halte: "#06B6D4",
-  jalur_halte_trans: "#D946EF",
+  geologi: "#06B6D4",
+  das: "#D946EF",
 
+  // SUNGAI
+  titik_talud_sungai: "#00C2A8",
+  talud_code: "#38BDF8",
+  
   // INFRASTRUKTUR PENDUKUNG
   hidran: "#DC2626",
   papan_tanah_negara: "#84CC16",
