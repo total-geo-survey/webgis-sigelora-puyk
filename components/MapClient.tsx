@@ -136,6 +136,34 @@ const layerGroups: { title: string; ids: string[] }[] = [
     title: "Sungai",
     ids: ["titik_talud_sungai", "talud_code"],
   },
+  {
+    title: "RDTR",
+    ids: [
+      "rdtr_badan_air",
+      "rdtr_badan_jalan",
+      "rdtr_cagar_budaya",
+      "rdtr_campuran_intensitas_menengah_sedang",
+      "rdtr_campuran_intensitas_tinggi",
+      "rdtr_jalur_hijau",
+      "rdtr_pemakaman",
+      "rdtr_perdagangan_jasa_skala_kota",
+      "rdtr_perdagangan_jasa_skala_wp",
+      "rdtr_perkantoran",
+      "rdtr_perlindungan_setempat",
+      "rdtr_pertahanan_keamanan",
+      "rdtr_perumahan_kepadatan_sedang",
+      "rdtr_perumahan_kepadatan_tinggi",
+      "rdtr_ruang_terbuka_non_hijau",
+      "rdtr_spu_skala_kecamatan",
+      "rdtr_spu_skala_kelurahan",
+      "rdtr_spu_skala_kota",
+      "rdtr_taman_kecamatan",
+      "rdtr_taman_kelurahan",
+      "rdtr_taman_kota",
+      "rdtr_taman_rw",
+      "rdtr_transportasi",
+    ],
+  },
 
 ];
 
@@ -216,6 +244,31 @@ const layerColors: Record<string, string> = {
   titik_talud_sungai: "#00C2A8",
   talud_code: "#38BDF8",
 
+  // RDTR - warna mengikuti RGB pada tabel simbolisasi RDTR KPN
+  rdtr_badan_air: "#97DBF2",
+  rdtr_badan_jalan: "#EB1E1E",
+  rdtr_cagar_budaya: "#FF37CD",
+  rdtr_campuran_intensitas_menengah_sedang: "#F0731E",
+  rdtr_campuran_intensitas_tinggi: "#F05500",
+  rdtr_jalur_hijau: "#0FF500",
+  rdtr_pemakaman: "#5AFF00",
+  rdtr_perdagangan_jasa_skala_kota: "#FF6464",
+  rdtr_perdagangan_jasa_skala_wp: "#FF8282",
+  rdtr_perkantoran: "#9B9B9B",
+  rdtr_perlindungan_setempat: "#00FFD7",
+  rdtr_pertahanan_keamanan: "#9B00FF",
+  rdtr_perumahan_kepadatan_sedang: "#FFF005",
+  rdtr_perumahan_kepadatan_tinggi: "#FFDC00",
+  rdtr_ruang_terbuka_non_hijau: "#005F5F",
+  rdtr_spu_skala_kecamatan: "#9B329B",
+  rdtr_spu_skala_kelurahan: "#B94BB9",
+  rdtr_spu_skala_kota: "#7D197D",
+  rdtr_taman_kecamatan: "#468700",
+  rdtr_taman_kelurahan: "#4BA500",
+  rdtr_taman_kota: "#416900",
+  rdtr_taman_rw: "#50C300",
+  rdtr_transportasi: "#D73700",
+
   // BATAS ADMINISTRASI
   batas_administrasi_kampung: "#FF65C3",
   batas_administrasi_kelurahan: "#FFB000",
@@ -270,8 +323,8 @@ const groups: LayerGroup[] = layerGroups.map((group) => ({
       {
         id: asset.id,
         label: asset.label,
-        // Warna simbol di sidebar tetap menggunakan warna semula.
-        color: "#16A085",
+        // Warna simbol sidebar mengikuti simbolisasi masing-masing layer.
+        color: getLayerColor(asset.id),
       },
     ];
   }),
