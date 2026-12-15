@@ -323,8 +323,8 @@ const groups: LayerGroup[] = layerGroups.map((group) => ({
       {
         id: asset.id,
         label: asset.label,
-        // Warna simbol sidebar mengikuti simbolisasi masing-masing layer.
-        color: getLayerColor(asset.id),
+        // Semua titik layer di sidebar menggunakan satu warna hijau.
+        color: "#4F9D69",
       },
     ];
   }),
