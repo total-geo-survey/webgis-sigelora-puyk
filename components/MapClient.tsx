@@ -91,6 +91,14 @@ const layerGroups: { title: string; ids: string[] }[] = [
     ids: ["kawasan_kumuh", "pembangunan_gedung"],
   },
   {
+    title: "Data Kecelakaan",
+    ids: [
+      "laka_2023",
+      "laka_2024",
+      "laka_2025",
+    ],
+  },
+  {
     title: "Halte",
     ids: ["titik_halte", "jalur_halte_trans"],
   },
@@ -191,6 +199,11 @@ const layerColors: Record<string, string> = {
   lampu_lalu_lintas: "#EF4444",
   rambu_lalu_lintas: "#22C55E",
 
+  // KECELAKAAN
+  laka_2023: "#FF9E9E",
+  laka_2024: "#F05A5A",
+  laka_2025: "#B71C1C",
+  
   // HALTE
   titik_halte: "#06B6D4",
   jalur_halte_trans: "#D946EF",
