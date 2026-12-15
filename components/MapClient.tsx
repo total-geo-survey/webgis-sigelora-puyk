@@ -892,18 +892,23 @@ export default function MapClient() {
   );
 
   // Sidebar menampilkan layer katalog aktif dan layer bawaan SIGELORA.
-  const filteredGroups = useMemo(
-    () =>
-      groups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter((item) =>
-            item.label.toLowerCase().includes(layerSearch.toLowerCase())
-          ),
-        }))
-        .filter((group) => group.items.length > 0),
-    [layerSearch]
+  const filteredGroups = useMemo(() => {
+  const result = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        item.label.toLowerCase().includes(layerSearch.toLowerCase())
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  console.log(
+    "CEK RDTR:",
+    groups.find((group) => group.title === "RDTR")
   );
+
+  return result;
+}, [layerSearch]);
 
   const zoom = (delta: number) => {
     const map = mapRef.current;
