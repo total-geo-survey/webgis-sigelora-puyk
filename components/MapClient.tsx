@@ -141,6 +141,17 @@ const layerGroups: { title: string; ids: string[] }[] = [
     ids: ["jaringan_pdam"],
   },
   {
+    title: "Lingkungan",
+    ids: [
+      "udara_2019",
+      "udara_2020",
+      "udara_2021",
+      "udara_2022",
+      "udara_2023",
+      "udara_2024",
+    ],
+  },
+  {
     title: "Sungai",
     ids: ["titik_talud_sungai", "talud_code"],
   },
@@ -253,6 +264,14 @@ const layerColors: Record<string, string> = {
   // JARINGAN PDAM
   jaringan_pdam: "#2563EB",
 
+  // KUALITAS UDARA
+  udara_2019: "#B2F7EF",
+  udara_2020: "#80E8DC",
+  udara_2021: "#4DD9CC",
+  udara_2022: "#26C6B8",
+  udara_2023: "#00AFA0",
+  udara_2024: "#008F83",
+  
   // SUNGAI
   titik_talud_sungai: "#00C2A8",
   talud_code: "#38BDF8",
