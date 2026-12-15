@@ -455,6 +455,43 @@ export const r2LayerAssets: R2LayerAsset[] = [
     objectKey: "gis/Kecelakaan/Laka 2025.geojson",
     format: "geojson",
   },
+  {
+    id: "udara_2019",
+    label: "Kualitas Udara Ambien 2019",
+    objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2019.geojson",
+    format: "geojson",
+  },
+  {
+    id: "udara_2020",
+    label: "Kualitas Udara Ambien 2020",
+    objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2020.geojson",
+    format: "geojson",
+  },
+  {
+    id: "udara_2021",
+    label: "Kualitas Udara Ambien 2021",
+    objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2021.geojson",
+    format: "geojson",
+  },
+    {
+    id: "udara_2022",
+    label: "Kualitas Udara Ambien 2022",
+    objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2022.geojson",
+    format: "geojson",
+  },
+  {
+    id: "udara_2023",
+    label: "Kualitas Udara Ambien 2023",
+    objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2023.geojson",
+    format: "geojson",
+  },
+  {
+    id: "udara_2024",
+    label: "Kualitas Udara Ambien 2024",
+    objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2024.geojson",
+    format: "geojson",
+  },
+
 
 
 ];
