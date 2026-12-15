@@ -903,8 +903,8 @@ export default function MapClient() {
     .filter((group) => group.items.length > 0);
 
   console.log(
-    "CEK RDTR:",
-    groups.find((group) => group.title === "RDTR")
+    "CEK ASSET RDTR:",
+    r2LayerAssets.filter((item) => item.id.startsWith("rdtr_"))
   );
 
   return result;
