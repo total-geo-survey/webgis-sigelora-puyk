@@ -491,6 +491,18 @@ export const r2LayerAssets: R2LayerAsset[] = [
     objectKey: "gis/Kualitas Udara/Kualitas Udara Ambien 2024.geojson",
     format: "geojson",
   },
+  {
+    id: "geologi",
+    label: "Geologi",
+    objectKey: "gis/Geologi.geojson",
+    format: "geojson",
+  },
+  {
+    id: "das",
+    label: "Batas DAS KLHK",
+    objectKey: "gis/Batas DAS KLHK.geojson",
+    format: "geojson",
+  },
 
 
 
