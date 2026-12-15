@@ -295,6 +295,149 @@ export const r2LayerAssets: R2LayerAsset[] = [
     objectKey: "gis/talud_code.geojson",
     format: "geojson",
   },
+  
+  // ==========================================
+  // RDTR - RENCANA POLA RUANG
+  // ==========================================
+  {
+    id: "rdtr_badan_air",
+    label: "Badan Air",
+    objectKey: "gis/RDTR/Badan Air.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_badan_jalan",
+    label: "Badan Jalan",
+    objectKey: "gis/RDTR/Badan Jalan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_cagar_budaya",
+    label: "Cagar Budaya",
+    objectKey: "gis/RDTR/Cagar Budaya.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_campuran_intensitas_menengah_sedang",
+    label: "Campuran Intensitas Menengah/Sedang",
+    objectKey: "gis/RDTR/Campuran Intensitas Menengah_Sedang.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_campuran_intensitas_tinggi",
+    label: "Campuran Intensitas Tinggi",
+    objectKey: "gis/RDTR/Campuran Intensitas Tinggi.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_jalur_hijau",
+    label: "Jalur Hijau",
+    objectKey: "gis/RDTR/Jalur Hijau.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_pemakaman",
+    label: "Pemakaman",
+    objectKey: "gis/RDTR/Pemakaman.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_perdagangan_jasa_skala_kota",
+    label: "Perdagangan dan Jasa Skala Kota",
+    objectKey: "gis/RDTR/Perdagangan dan Jasa Skala Kota.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_perdagangan_jasa_skala_wp",
+    label: "Perdagangan dan Jasa Skala WP",
+    objectKey: "gis/RDTR/Perdagangan dan Jasa Skala WP.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_perkantoran",
+    label: "Perkantoran",
+    objectKey: "gis/RDTR/Perkantoran.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_perlindungan_setempat",
+    label: "Perlindungan Setempat",
+    objectKey: "gis/RDTR/Perlindungan Setempat.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_pertahanan_keamanan",
+    label: "Pertahanan dan Keamanan",
+    objectKey: "gis/RDTR/Pertahanan dan Keamanan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_perumahan_kepadatan_sedang",
+    label: "Perumahan Kepadatan Sedang",
+    objectKey: "gis/RDTR/Perumahan Kepadatan Sedang.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_perumahan_kepadatan_tinggi",
+    label: "Perumahan Kepadatan Tinggi",
+    objectKey: "gis/RDTR/Perumahan Kepadatan Tinggi.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_ruang_terbuka_non_hijau",
+    label: "Ruang Terbuka Non Hijau",
+    objectKey: "gis/RDTR/Ruang Terbuka Non Hijau.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_spu_skala_kecamatan",
+    label: "SPU Skala Kecamatan",
+    objectKey: "gis/RDTR/SPU Skala Kecamatan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_spu_skala_kelurahan",
+    label: "SPU Skala Kelurahan",
+    objectKey: "gis/RDTR/SPU Skala Kelurahan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_spu_skala_kota",
+    label: "SPU Skala Kota",
+    objectKey: "gis/RDTR/SPU Skala Kota.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_taman_kecamatan",
+    label: "Taman Kecamatan",
+    objectKey: "gis/RDTR/Taman Kecamatan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_taman_kelurahan",
+    label: "Taman Kelurahan",
+    objectKey: "gis/RDTR/Taman Kelurahan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_taman_kota",
+    label: "Taman Kota",
+    objectKey: "gis/RDTR/Taman Kota.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_taman_rw",
+    label: "Taman RW",
+    objectKey: "gis/RDTR/Taman RW.geojson",
+    format: "geojson",
+  },
+  {
+    id: "rdtr_transportasi",
+    label: "Transportasi",
+    objectKey: "gis/RDTR/Transportasi.geojson",
+    format: "geojson",
+  },
+
 ];
 
 export function getPublicR2ObjectUrl(objectKey: string) {
