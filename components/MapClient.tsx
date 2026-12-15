@@ -191,7 +191,7 @@ const initialEnabled: Record<string, boolean> = {};
 
 const basemapOptions: { id: BasemapType; label: string }[] = [
   { id: "osm", label: "OSM" },
-  { id: "ortho", label: "Ortofoto" },
+  { id: "ortho", label: "Ortophoto" },
   { id: "satellite", label: "Satelit" },
 ];
 
@@ -675,7 +675,7 @@ export default function MapClient() {
           {
             minZoom: ORTHO_MIN_ZOOM,
             maxZoom: 22,
-            attribution: "Ortofoto Kota Yogyakarta",
+            attribution: "Ortophoto Kota Yogyakarta",
           }
         );
 
