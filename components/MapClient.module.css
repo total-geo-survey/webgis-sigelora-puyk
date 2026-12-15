@@ -462,312 +462,308 @@
 
 }
 
-@media screen and (max-width: 760px) {
+
+/* RESPONSIVE LAYOUT — tablet, mobile, dan desktop */
 .map-workspace {
-
   position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-
-}
-
-.map-search {
-
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  width: auto;
-  max-width: none;
-  transform: none;
-  height: 43px;
-
-}
-
-.basemap-switch {
-
-  top: 66px;
-  left: 50% !important;
-  right: auto !important;
-  width: max-content !important;
-  max-width: calc(100% - 24px) !important;
-  transform: translateX(-50%) !important;
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  justify-content: flex-start;
-  gap: 3px;
-  padding: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-radius: 999px;
-  white-space: nowrap;
-
-}
-
-.basemap-switch button {
-
-  flex-shrink: 0;
-  flex: 0 0 auto !important;
-  width: auto !important;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 8px 12px;
-  white-space: nowrap;
-  border-radius: 999px;
-  font-size: 11px;
-
-}
-
-.fullscreen-control {
-
-  top: 66px;
-  left: 12px;
-  right: auto;
-  width: 39px;
-  height: 39px;
-
-}
-
-.layer-sidebar {
-
-  border-radius: 18px;
-  padding: 15px;
-  top: 116px;
-  bottom: 12px;
-  left: 9px;
-  width: min(300px, calc(100% - 48px));
-  max-width: none;
-  z-index: 600;
-  overflow-y: auto;
-
-}
-
-.sidebar-collapse {
-
-  top: 48%;
-  left: auto;
-  right: 0;
-  z-index: 650;
-
-}
-
-.sidebar-collapse:not(.open) {
-
-  left: 0;
-  right: auto;
-
-}
-
-.map-controls {
-
-  z-index: 500;
-  top: auto;
-  right: 12px;
-  bottom: 110px;
-  left: auto;
-
-}
-
-.map-legend {
-
-  left: 12px;
-  right: auto;
-  bottom: 12px;
-  min-width: 155px;
-  max-width: calc(100% - 72px);
-  padding: 10px 12px;
-  font-size: 11px;
-
-}
-
-.map-loading {
-
-  right: 10px;
-  bottom: 12px;
-  max-width: 42%;
-
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .leaflet-map {
-
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-
 }
 
-.map-controls button {
-
-  width: 36px;
-  height: 369px;
-
-}
-
-.map-controls .fullscreen-control {
-
-  top: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-
-}
-
-.map-workspace .map-controls {
-
-  top: 112px !important;
-  right: 10px !important;
-  bottom: auto !important;
-  left: auto !important;
-
-}
-
-.map-workspace .map-legend {
-
-  top: auto !important;
-  right: 10px !important;
-  bottom: 10px !important;
-  left: auto !important;
-
-}
-}
-
-@media screen and (min-width: 761px) and (max-width: 900px) {
 .map-search {
-
-  left: 315px;
-  right: 12px;
-
+  width: clamp(240px, 38vw, 470px);
+  max-width: calc(100% - 420px);
 }
 
 .basemap-switch {
-
-  right: 62px;
-  max-width: calc(100% - 330px);
-
+  max-width: calc(100% - 390px);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.basemap-switch button {
-
-  padding: 8px 9px;
-  font-size: 11px;
-
+.basemap-switch::-webkit-scrollbar {
+  display: none;
 }
 
 .layer-sidebar {
-
-  width: 280px;
-
+  width: clamp(260px, 27vw, 330px);
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
 }
 
 .sidebar-collapse {
-
-  left: 292px !important;
-
-}
-}
-
-@media screen and (max-width: 420px) {
-.map-search {
-
-  left: 10px;
-  right: 10px;
-
-}
-
-.basemap-switch {
-
-  left: 50% !important;
+  left: calc(clamp(260px, 27vw, 330px) + 16px) !important;
   right: auto !important;
-  width: max-content !important;
-  max-width: calc(100% - 20px) !important;
-  transform: translateX(-50%) !important;
-
 }
 
-.basemap-switch button {
-
-  padding: 8px 10px;
-  font-size: 10px;
-
-}
-
-.fullscreen-control {
-
-  left: 10px;
-
-}
-
-.layer-sidebar {
-
-  left: 8px;
-  width: calc(100% - 43px);
-
-}
-
-.sidebar-heading {
-
-  font-size: 18px;
-
-}
-
-.layer-item {
-
-  font-size: 12px;
-
-}
-
-.map-controls {
-
-  right: 9px;
-  bottom: 100px;
-
+.sidebar-collapse:not(.open) {
+  left: 0 !important;
+  right: auto !important;
 }
 
 .map-legend {
-
-  left: 9px;
-  bottom: 9px;
-  min-width: 145px;
-  max-width: calc(100% - 62px);
-
+  width: max-content;
+  min-width: 180px;
+  max-width: min(300px, calc(100% - 32px));
+  max-height: min(42vh, 360px);
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
-.sidebar-collapse {
-
-  left: calc(100% - 35px) !important;
-
+.map-controls {
+  display: flex;
+  flex-direction: column;
 }
 
-.map-workspace .map-controls {
-
-  top: 108px !important;
-  right: 8px !important;
-  bottom: auto !important;
-  left: auto !important;
-
+.map-controls button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
 }
 
-.map-workspace .map-legend {
-
-  right: 8px !important;
-  bottom: 8px !important;
-  left: auto !important;
-
-}
-}
-
-@media screen and (min-width: 901px) and (max-width: 1100px) {
-.sidebar-collapse {
-
-  left: 302px !important;
-
-}
+.map-controls .fullscreen-control {
+  position: relative !important;
+  inset: auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  flex: 0 0 auto;
 }
 
-@media screen and (min-width: 421px) and (max-width: 760px) {
-.sidebar-collapse {
+/* Layar menengah */
+@media (max-width: 1050px) {
+  .map-search {
+    left: 360px;
+    right: 145px;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
 
-  left: calc(9px + min(300px, 100% - 48px)) !important;
+  .basemap-switch {
+    right: 65px;
+    max-width: calc(100% - 390px);
+  }
 
+  .layer-sidebar {
+    width: 290px;
+  }
+
+  .sidebar-collapse {
+    left: 306px !important;
+  }
 }
+
+/* Tablet dan ponsel */
+@media (max-width: 760px) {
+  .map-search {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    height: 43px;
+    padding: 0 13px;
+    transform: none;
+    box-sizing: border-box;
+  }
+
+  .map-search input {
+    font-size: 12px;
+  }
+
+  .basemap-switch {
+    top: 62px;
+    left: 10px !important;
+    right: 58px !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+    display: flex !important;
+    justify-content: flex-start;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding: 4px;
+    gap: 3px;
+    box-sizing: border-box;
+  }
+
+  .basemap-switch button {
+    flex: 0 0 auto !important;
+    min-width: max-content;
+    padding: 8px 11px;
+    font-size: 11px;
+  }
+
+  .map-controls {
+    top: 62px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 550;
+  }
+
+  .map-controls button {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .layer-sidebar {
+    top: 108px;
+    bottom: 10px;
+    left: 8px;
+    width: min(300px, calc(100% - 48px));
+    max-width: none;
+    padding: 14px;
+    border-radius: 17px;
+    z-index: 600;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .sidebar-collapse {
+    top: 50%;
+    left: min(308px, calc(100% - 40px)) !important;
+    width: 28px;
+    height: 48px;
+    z-index: 650 !important;
+  }
+
+  .sidebar-collapse:not(.open) {
+    left: 0 !important;
+  }
+
+  .map-legend {
+    right: 10px !important;
+    left: auto !important;
+    bottom: 10px !important;
+    top: auto !important;
+    min-width: 145px;
+    max-width: min(230px, calc(100% - 64px));
+    max-height: 32vh;
+    padding: 10px 12px;
+    font-size: 11px;
+    gap: 7px;
+  }
+
+  .map-legend strong {
+    font-size: 10px;
+  }
+
+  .map-loading {
+    right: 54px;
+    bottom: 10px;
+    max-width: calc(100% - 75px);
+    font-size: 10px;
+    padding: 7px 9px;
+  }
+}
+
+/* Ponsel kecil */
+@media (max-width: 420px) {
+  .map-search {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    height: 40px;
+  }
+
+  .basemap-switch {
+    top: 56px;
+    left: 8px !important;
+    right: 52px !important;
+  }
+
+  .basemap-switch button {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+
+  .map-controls {
+    top: 56px !important;
+    right: 8px !important;
+  }
+
+  .map-controls button {
+    width: 33px;
+    height: 33px;
+    flex-basis: 33px;
+  }
+
+  .layer-sidebar {
+    top: 100px;
+    left: 7px;
+    bottom: 8px;
+    width: calc(100% - 42px);
+    padding: 12px;
+  }
+
+  .sidebar-heading {
+    font-size: 16px;
+  }
+
+  .layer-item {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .toggle {
+    flex: 0 0 35px;
+  }
+
+  .sidebar-collapse {
+    left: calc(100% - 35px) !important;
+  }
+
+  .map-legend {
+    right: 7px !important;
+    bottom: 8px !important;
+    min-width: 130px;
+    max-width: calc(100% - 56px);
+    padding: 9px 10px;
+  }
+
+  .map-loading {
+    right: 48px;
+    bottom: 8px;
+  }
+}
+
+/* Orientasi landscape pada ponsel */
+@media (max-width: 760px) and (orientation: landscape) {
+  .layer-sidebar {
+    top: 8px;
+    bottom: 8px;
+    width: min(270px, 42vw);
+  }
+
+  .map-search {
+    left: min(290px, 45vw);
+    right: 145px;
+    width: auto;
+  }
+
+  .basemap-switch {
+    top: 62px;
+    left: min(290px, 45vw) !important;
+    right: 58px !important;
+  }
+
+  .map-controls {
+    top: 62px !important;
+  }
+
+  .map-legend {
+    max-height: 45vh;
+  }
 }
