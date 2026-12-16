@@ -307,14 +307,23 @@ button {
 }
 
 .hero h1 {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.12;
+}
 
-  margin: 0 0 23px;
-  color: #064b3b;
-  font-size: clamp(38px, 4vw, 61px);
-  line-height: 1.13;
-  letter-spacing: -2.2px;
-  font-weight: 800;
+.hero-title-main {
+  display: block;
+  color: #075640;
+  white-space: nowrap;
+}
 
+.hero-title-location {
+  display: block;
+  color: #4aab27;
+  white-space: nowrap;
 }
 
 .hero h1 span {
@@ -331,6 +340,17 @@ button {
   margin: 0 0 37px;
   color: #21453b;
 
+}
+
+@media (max-width: 600px) {
+  .hero-title-main,
+  .hero-title-location {
+    white-space: normal;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.8rem, 7vw, 2.5rem);
+  }
 }
 
 .primary-cta {
