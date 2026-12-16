@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -8,7 +9,6 @@ import {
   Map,
   ChartNoAxesColumn,
   Layers3,
-  FileText,
   UploadCloud,
   Menu,
   X,
@@ -51,7 +51,10 @@ export default function BrandHeader({
           priority
         />
 
-          <span className="brand-name-si">SI</span>GELORA
+        <span className="brand-name">
+          <span className="brand-name-si">SI</span>
+          <span className="brand-name-gelora">GELORA</span>
+        </span>
       </Link>
 
       <div className="brand-divider" />
@@ -60,11 +63,11 @@ export default function BrandHeader({
         <strong className="brand-description-title">
           Sistem Informasi Geografis
         </strong>
-      
-        <span>
+
+        <span className="brand-description-subtitle">
           Pendukung Penyusunan Dokumen Evaluasi Lingkungan Hidup (DELH)
         </span>
-      
+
         <strong className="brand-description-location">
           Jalan Kota Yogyakarta
         </strong>
@@ -83,9 +86,7 @@ export default function BrandHeader({
       <nav className={`main-nav ${menuOpen ? "menu-open" : ""}`}>
         <Link
           href="/"
-          className={
-            active === "home" ? "nav-link active" : "nav-link"
-          }
+          className={active === "home" ? "nav-link active" : "nav-link"}
           onClick={closeMenu}
         >
           <Home />
@@ -94,9 +95,7 @@ export default function BrandHeader({
 
         <Link
           href="/peta"
-          className={
-            active === "map" ? "nav-link active" : "nav-link"
-          }
+          className={active === "map" ? "nav-link active" : "nav-link"}
           onClick={closeMenu}
         >
           <Map />
