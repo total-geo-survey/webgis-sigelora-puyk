@@ -486,11 +486,7 @@
   height: 100%;
 }
 
-/* Search wrapper dirender dengan class global, bukan CSS module.
-   Posisi/lebarnya sudah diatur oleh inline style JSX. */
-:global(.map-search-container) {
-  max-width: calc(100% - 24px) !important;
-}
+/* Search wrapper diatur melalui inline style pada JSX. */
 
 /* Basemap ditempatkan di bawah search agar tidak saling menimpa.
    Ukuran mengikuti isi, lalu dapat discroll jika ruang menyempit. */
