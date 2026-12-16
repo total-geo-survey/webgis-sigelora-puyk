@@ -729,168 +729,145 @@ button {
 }
 
 .nav-link {
-
   min-width: 0;
   justify-content: flex-start;
   padding: 11px 10px;
   border-radius: 12px;
   font-size: 12px;
   gap: 8px;
-
 }
 
 .nav-link svg {
-
   width: 17px;
   height: 17px;
   flex-shrink: 0;
-
 }
 
 .nav-link:last-child {
-
   grid-column: 1 / -1;
-
 }
 
 .nav-link.active {
-
   background: #b9f05b;
-
 }
 
 .home-page {
-
   overflow-x: hidden;
   overflow-y: visible;
-
 }
 
 .hero {
-
   min-height: max(740px, calc(100svh - 125px));
   align-items: flex-start;
-
 }
 
 .hero-photo {
-
   inset: 43% 0 0;
   background-position: center;
-
 }
 
 .hero-wash {
-
   background: linear-gradient(180deg,
         #fbfff8 0%,
         #fbfff8 35%,
         rgba(251, 255, 248, .82) 49%,
         transparent 72%);
-
 }
 
 .hero-content {
-
   width: 100%;
   max-width: none;
   padding: 42px 20px 190px;
-
 }
 
 .eyebrow {
-
   font-size: 12px;
   padding: 9px 14px;
   margin-bottom: 22px;
-
 }
 
 .hero h1 {
-
   font-size: clamp(32px, 8vw, 37px);
   line-height: 1.15;
   letter-spacing: -1.3px;
   margin-bottom: 18px;
-
 }
 
 .hero p {
-
   max-width: 100%;
   font-size: 16px;
   line-height: 1.55;
   margin-bottom: 30px;
-
 }
 
 .primary-cta {
-
   font-size: 16px;
   padding: 14px 20px;
-
 }
 
 
 }
 
 .map-page {
-
   height: 100dvh;
   min-height: 0;
-
 }
 
 .map-page .site-header {
-
   flex: 0 0 auto;
-
 }
 
 
 @media screen and (max-width: 380px) {
 .brand-image {
-
   width: 29px;
   height: 29px;
-
 }
 
 .brand-lockup {
-
   gap: 4px;
-
 }
 
 .brand-name {
-
   font-size: 18px;
-
 }
 
 .brand-description {
-
   font-size: 9px;
-
 }
 
 .hero-content {
-
   padding-left: 17px;
   padding-right: 17px;
-
 }
 
 .hero h1 {
-
   font-size: 32px;
-
 }
 
 .nav-link {
-
   font-size: 11px;
   padding: 10px 8px;
 
 }
+.brand-description .brand-description-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 800 !important;
+  color: #183c32;
+}
+
+.brand-description .brand-description-location {
+  display: block;
+  font-size: 12px;
+  font-weight: 800 !important;
+  color: #2d8c1c;
+}
+
+.brand-description span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #183c32;
+  white-space: nowrap;
+}  
 }
