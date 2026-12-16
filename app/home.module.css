@@ -1,1 +1,329 @@
 
+.homePage {
+  min-height: 100vh;
+  background: #f7faf8;
+  color: #173c34;
+  overflow: hidden;
+}
+
+.hero {
+  position: relative;
+  min-height: calc(100vh - 80px);
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(110deg, #f5faf7 0%, #edf5f0 52%, #e5f0e9 100%);
+}
+
+.heroPhoto {
+  position: absolute;
+  z-index: -3;
+  top: 0;
+  right: 0;
+  width: 53%;
+  height: 100%;
+  background-image: url("/background.png");
+  background-position: center;
+  background-size: cover;
+}
+
+.photoOverlay {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #f5faf7 0%, rgba(245, 250, 247, .98) 34%, rgba(245, 250, 247, .72) 52%, rgba(245, 250, 247, .08) 76%),
+    linear-gradient(0deg, rgba(15, 57, 46, .16), transparent 45%);
+}
+
+.geoAccent {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 48%;
+  height: 100%;
+  border-left: 1px solid rgba(255, 255, 255, .35);
+  background: linear-gradient(135deg, rgba(255,255,255,.12), transparent 55%);
+  clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.geoAccentSmall {
+  position: absolute;
+  z-index: -1;
+  top: 12%;
+  right: 8%;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(255,255,255,.4);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.heroContent {
+  position: relative;
+  z-index: 2;
+  width: min(680px, 58%);
+  padding: 76px 0 76px clamp(32px, 8vw, 120px);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 34px;
+  color: #54766a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.brandImage {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.titleAccent {
+  margin-bottom: 15px;
+  color: #23836b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.6px;
+}
+
+.heroContent h1 {
+  margin: 0;
+  color: #174b3e;
+  font-size: clamp(38px, 5vw, 68px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -2.4px;
+}
+
+.heroContent h1 span {
+  display: block;
+  margin-top: 12px;
+  color: #398d72;
+  font-size: clamp(23px, 3vw, 39px);
+  font-weight: 600;
+  letter-spacing: -1px;
+  line-height: 1.25;
+}
+
+.description {
+  max-width: 510px;
+  margin: 26px 0 30px;
+  color: #63786f;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 54px;
+  padding: 0 22px;
+  border: 1px solid #1d755e;
+  border-radius: 6px;
+  background: #1d755e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(29, 117, 94, .16);
+  transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+
+.primaryCta:hover {
+  background: #155b49;
+  box-shadow: 0 13px 28px rgba(29, 117, 94, .23);
+  transform: translateY(-2px);
+}
+
+.heroMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 48px;
+  color: #789087;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.heroMeta span {
+  width: 28px;
+  height: 2px;
+  background: #398d72;
+}
+
+.cityOrnament {
+  position: absolute;
+  right: 5%;
+  bottom: 0;
+  width: 250px;
+  height: 115px;
+  opacity: .55;
+  pointer-events: none;
+}
+
+.cityLine {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255,255,255,.8);
+}
+
+.cityTower,
+.cityBuilding,
+.cityTree {
+  position: absolute;
+  bottom: 1px;
+  border: 1px solid rgba(255,255,255,.8);
+  background: rgba(255,255,255,.13);
+}
+
+.cityTower {
+  left: 42px;
+  width: 36px;
+  height: 82px;
+  clip-path: polygon(50% 0, 100% 22%, 88% 100%, 12% 100%, 0 22%);
+}
+
+.cityBuilding {
+  left: 92px;
+  width: 78px;
+  height: 53px;
+}
+
+.cityTree {
+  right: 18px;
+  width: 32px;
+  height: 65px;
+  border-radius: 50% 50% 0 0;
+}
+
+.heroIndex {
+  position: absolute;
+  right: 34px;
+  bottom: 35px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255,255,255,.9);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.heroIndex > span:first-child {
+  font-size: 18px;
+}
+
+.indexLine {
+  width: 36px;
+  height: 1px;
+  background: rgba(255,255,255,.8);
+}
+
+@media (max-width: 760px) {
+  .hero {
+    min-height: calc(100vh - 70px);
+    align-items: flex-start;
+  }
+
+  .heroPhoto {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: 42%;
+  }
+
+  .photoOverlay {
+    background: linear-gradient(
+      180deg,
+      #f5faf7 0%,
+      rgba(245,250,247,.98) 45%,
+      rgba(245,250,247,.76) 67%,
+      rgba(245,250,247,.12) 100%
+    );
+  }
+
+  .geoAccent {
+    width: 100%;
+    height: 45%;
+    top: auto;
+    bottom: 0;
+  }
+
+  .heroContent {
+    width: 100%;
+    padding: 58px 26px 230px;
+  }
+
+  .eyebrow {
+    gap: 9px;
+    margin-bottom: 28px;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .brandImage {
+    width: 34px;
+    height: 34px;
+  }
+
+  .heroContent h1 {
+    font-size: clamp(36px, 10vw, 52px);
+    letter-spacing: -1.5px;
+  }
+
+  .heroContent h1 span {
+    font-size: clamp(23px, 6vw, 32px);
+  }
+
+  .description {
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  .heroMeta {
+    margin-top: 30px;
+  }
+
+  .cityOrnament {
+    right: 8%;
+    transform: scale(.8);
+    transform-origin: bottom right;
+  }
+
+  .heroIndex {
+    right: 20px;
+    bottom: 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .heroContent {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .eyebrow {
+    flex-wrap: wrap;
+  }
+
+  .primaryCta {
+    min-height: 50px;
+    gap: 10px;
+    padding: 0 16px;
+  }
+}
+
