@@ -57,10 +57,8 @@ export default function BrandHeader({
       <div className="brand-divider" />
 
       <div className="brand-description">
-        <span>Sistem Informasi Geografis Pendukung</span>
-        <span>
-          Penyusunan Dokumen Evaluasi Lingkungan Hidup (DELH)
-        </span>
+        <span>Sistem Informasi Geografis</span>
+        <span>Pendukung Penyusunan Dokumen Evaluasi Lingkungan Hidup (DELH)</span>
         <strong>Jalan Kota Yogyakarta</strong>
       </div>
 
