@@ -1,116 +1,61 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Layers3 } from "lucide-react";
+import { Map, ArrowRight } from "lucide-react";
 import BrandHeader from "@/components/BrandHeader";
-import styles from "./home.module.css";
 
 export default function HomePage() {
   return (
-    <main className={styles.homePage}>
+    <main className="home-page">
       <BrandHeader active="home" />
 
-      <section className={styles.hero}>
-        {/* Foto utama */}
-        <div className={styles.photoAccent} />
+      <section className="hero">
+        <div className="hero-photo" />
+        <div className="hero-wash" />
 
-        <div className={styles.photoFrame}>
-          <div className={styles.heroPhoto} />
-          <div className={styles.photoTint} />
-        </div>
-
-        {/* Area konten */}
-        <div className={styles.heroContent}>
-          <div className={styles.eyebrow}>
-            <Layers3 size={18} strokeWidth={2.5} />
-            <span>
-              Sistem Informasi Geografis · DPUPKP Kota Yogyakarta
-            </span>
-          </div>
-
-          <div className={styles.brandLogos}>
+        <div className="hero-content">
+          <div className="eyebrow">
             <Image
               src="/logoJogja.png"
               alt="Logo Kota Yogyakarta"
-              width={44}
-              height={44}
+              width={48}
+              height={48}
+              className="brand-image"
               priority
             />
 
             <Image
               src="/logoDPUPKP.png"
               alt="Logo DPUPKP Kota Yogyakarta"
-              width={44}
-              height={44}
+              width={48}
+              height={48}
+              className="brand-image"
               priority
             />
+
+            <span>DELH · Jalan Kota Yogyakarta</span>
           </div>
 
-          {/* Judul */}
           <h1>
-            Evaluasi Lingkungan
-            <br />
-            Hidup (DELH)
+            Evaluasi Lingkungan Hidup (DELH)
             <span>Jalan Kota Yogyakarta</span>
           </h1>
 
-          {/* Deskripsi */}
-          <p className={styles.description}>
-            Platform geospasial interaktif untuk mendukung penyusunan,
-            pemantauan, dan analisis Dokumen Evaluasi Lingkungan Hidup
-            (DELH) pada seluruh ruas jalan Kota Yogyakarta secara akurat
-            dan transparan.
+          <p>
+            Platform geospasial untuk mendukung penyusunan dan analisis
+            Dokumen Evaluasi Lingkungan Hidup (DELH) ruas jalan Kota
+            Yogyakarta.
           </p>
 
-          {/* Tombol peta */}
-          <Link href="/peta" className={styles.primaryCta}>
-            <span>Buka Peta Interaktif</span>
-            <ArrowRight size={23} strokeWidth={2.5} />
+          <Link href="/peta" className="primary-cta">
+            <Map size={27} />
+            <span>Buka Peta</span>
+            <ArrowRight size={25} />
           </Link>
         </div>
 
-        {/* Siluet landmark Yogyakarta */}
-        <div className={styles.landmark} aria-hidden="true">
-          <div className={`${styles.hill} ${styles.hillBack}`} />
-          <div className={`${styles.hill} ${styles.hillFront}`} />
-
-          <div className={`${styles.tree} ${styles.treeOne}`}>
-            <i />
-          </div>
-
-          <div className={`${styles.tree} ${styles.treeTwo}`}>
-            <i />
-          </div>
-
-          <div className={`${styles.tree} ${styles.treeThree}`}>
-            <i />
-          </div>
-
-          <div className={`${styles.tree} ${styles.treeFour}`}>
-            <i />
-          </div>
-
-          {/* Tugu Yogyakarta */}
-          <div className={styles.tugu}>
-            <span className={styles.tuguPeak} />
-            <span className={styles.tuguColumn} />
-            <span className={styles.tuguFoot} />
-          </div>
-
-          {/* Pendapa */}
-          <div className={styles.pavilion}>
-            <span className={styles.pavilionRoof} />
-            <span className={styles.pavilionTop} />
-            <span className={styles.pavilionBody} />
-
-            <span className={styles.pavilionColumns}>
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          </div>
-        </div>
+        <div className="wave wave-one" />
+        <div className="wave wave-two" />
       </section>
     </main>
   );
