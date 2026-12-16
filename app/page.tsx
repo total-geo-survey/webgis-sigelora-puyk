@@ -15,23 +15,9 @@ export default function HomePage() {
 
         <div className="hero-content">
           <div className="eyebrow">
-            <Image
-              src="/logoJogja.png"
-              alt="Logo Kota Yogyakarta"
-              width={48}
-              height={48}
-              className="brand-image"
-              priority
-            />
-
-            <Image
-              src="/logoDPUPKP.png"
-              alt="Logo DPUPKP Kota Yogyakarta"
-              width={48}
-              height={48}
-              className="brand-image"
-              priority
-            />
+            <Sparkle size={14} strokeWidth={1.8} />
+            <span>DELH · JALAN KOTA YOGYAKARTA</span>
+          </div>
 
             <span>DELH · Jalan Kota Yogyakarta</span>
           </div>
