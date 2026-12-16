@@ -564,6 +564,7 @@ export default function MapClient() {
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(initialEnabled);
   const [legendGeometry, setLegendGeometry] = useState<Record<string, LegendGeometry>>({});
+  const [featureCounts, setFeatureCounts] = useState<Record<string, number>>({});
   const [basemap, setBasemap] = useState<BasemapType>("osm");
   const [layerSearch, setLayerSearch] = useState("");
   const [locationSearch, setLocationSearch] = useState("");
@@ -814,6 +815,7 @@ export default function MapClient() {
       const geojson = (await response.json()) as FeatureCollection;
 
       if (!mapRef.current || mapRef.current !== map) return;
+      setFeatureCounts((prev) => ({ ...prev, [id]: geojson.features.length }));
 
       const geometryType = getGeometryType(geojson);
       const symbolStyle = getLayerSymbolStyle(id, geometryType);
@@ -1186,6 +1188,7 @@ export default function MapClient() {
     setBasemap("osm");
     setEnabled({});
     setLegendGeometry({});
+    setFeatureCounts({});
     setLocationSearch("");
     setSearchResults([]);
     setSearchMessage("");
@@ -1212,6 +1215,7 @@ export default function MapClient() {
           label: item.label,
           color: getLayerColor(item.id),
           geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
+          count: featureCounts[item.id] ?? 0,
           symbolStyle: getLayerSymbolStyle(
             item.id,
             legendGeometry[item.id] || "polygon"
@@ -1225,6 +1229,7 @@ export default function MapClient() {
         label: item.label,
         color: getLayerColor(item.id),
         geometry: legendGeometry[item.id] || "polygon" as LegendGeometry,
+        count: featureCounts[item.id] ?? 0,
         symbolStyle: getLayerSymbolStyle(
           item.id,
           legendGeometry[item.id] || "polygon"
@@ -1728,7 +1733,26 @@ export default function MapClient() {
                   />
                 )}
               </svg>
-              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{item.label}</span>
+              <span style={{ minWidth: 0, flex: "1 1 auto", overflowWrap: "anywhere" }}>
+                {item.label}
+              </span>
+              <span
+                title={`${item.count.toLocaleString("id-ID")} fitur`}
+                style={{
+                  flex: "0 0 auto",
+                  marginLeft: 8,
+                  padding: "2px 7px",
+                  borderRadius: 999,
+                  background: "#E8F3EC",
+                  color: "#286344",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  lineHeight: 1.5,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {item.count.toLocaleString("id-ID")} fitur
+              </span>
             </div>
           ))}
         </div>
