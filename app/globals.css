@@ -104,6 +104,11 @@ button {
 
 }
 
+/* Warna khusus awalan SI pada logo SIGELORA */
+.brand-name-si {
+  color: #8BCB45;
+}
+
 .brand-divider {
 
   height: 55px;
