@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Map, ArrowRight } from "lucide-react";
 import BrandHeader from "@/components/BrandHeader";
+import styles from "./home.module.css";
 
 export default function HomePage() {
   return (
