@@ -1,388 +1,122 @@
 
-.homePage {
-  min-height: 100vh;
-  overflow: hidden;
-  background: #f5faf2;
-  color: #123f30;
-}
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, Layers3 } from "lucide-react";
+import BrandHeader from "@/components/BrandHeader";
+import styles from "./home.module.css";
 
-.hero {
-  position: relative;
-  isolation: isolate;
-  min-height: min(790px, calc(100vh - 80px));
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 8% 15%, rgba(137, 196, 102, .08), transparent 35%),
-    linear-gradient(120deg, #f7fbf4 0%, #f0f8eb 100%);
-}
+export default function HomePage() {
+  return (
+    <main className={styles.homePage}>
+      {/* HEADER SIGELORA */}
+      <BrandHeader active="home" />
 
-/* FOTO SISI KANAN */
-.photoAccent {
-  position: absolute;
-  z-index: -2;
-  inset: 0 0 0 43%;
-  background: #a9dc82;
-  clip-path: polygon(17% 0, 100% 0, 100% 100%, 39% 100%, 0 42%);
-}
+      <section className={styles.hero}>
+        {/* AKSEN DIAGONAL FOTO */}
+        <div className={styles.photoAccent} />
 
-.photoFrame {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 43.7%;
-  overflow: hidden;
-  clip-path: polygon(17% 0, 100% 0, 100% 100%, 39% 100%, 0 42%);
-  background: #dcebd4;
-}
+        {/* FOTO UTAMA */}
+        <div className={styles.photoFrame}>
+          <div className={styles.heroPhoto} />
+          <div className={styles.photoTint} />
+        </div>
 
-.heroPhoto {
-  position: absolute;
-  inset: 0;
-  background-image: url("/background.png");
-  background-size: cover;
-  background-position: center;
-  transform: scale(1.015);
-}
+        {/* KONTEN UTAMA */}
+        <div className={styles.heroContent}>
+          <div className={styles.eyebrow}>
+            <Layers3 size={18} strokeWidth={2.5} />
+            <span>
+              Sistem Informasi Geografis · DPUPKP Kota Yogyakarta
+            </span>
+          </div>
 
-.photoTint {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, .06),
-    transparent 45%,
-    rgba(16, 47, 30, .10)
+          {/* LOGO INSTANSI */}
+          <div className={styles.brandLogos}>
+            <Image
+              src="/logoJogja.png"
+              alt="Logo Kota Yogyakarta"
+              width={44}
+              height={44}
+              priority
+            />
+
+            <Image
+              src="/logoDPUPKP.png"
+              alt="Logo DPUPKP Kota Yogyakarta"
+              width={44}
+              height={44}
+              priority
+            />
+          </div>
+
+          {/* JUDUL */}
+          <h1>
+            Evaluasi Lingkungan
+            <br />
+            Hidup (DELH)
+            <span>Jalan Kota Yogyakarta</span>
+          </h1>
+
+          {/* DESKRIPSI */}
+          <p className={styles.description}>
+            Platform geospasial interaktif untuk mendukung penyusunan,
+            pemantauan, dan analisis Dokumen Evaluasi Lingkungan Hidup
+            (DELH) pada seluruh ruas jalan Kota Yogyakarta secara akurat
+            dan transparan.
+          </p>
+
+          {/* TOMBOL MENUJU PETA */}
+          <Link href="/peta" className={styles.primaryCta}>
+            <span>Buka Peta Interaktif</span>
+            <ArrowRight size={23} strokeWidth={2.5} />
+          </Link>
+        </div>
+
+        {/* ILUSTRASI LANDMARK YOGYAKARTA */}
+        <div className={styles.landmark} aria-hidden="true">
+          {/* BIDANG PERBUKITAN */}
+          <div className={`${styles.hill} ${styles.hillBack}`} />
+          <div className={`${styles.hill} ${styles.hillFront}`} />
+
+          {/* POHON */}
+          <div className={`${styles.tree} ${styles.treeOne}`}>
+            <i />
+          </div>
+
+          <div className={`${styles.tree} ${styles.treeTwo}`}>
+            <i />
+          </div>
+
+          <div className={`${styles.tree} ${styles.treeThree}`}>
+            <i />
+          </div>
+
+          <div className={`${styles.tree} ${styles.treeFour}`}>
+            <i />
+          </div>
+
+          {/* TUGU YOGYAKARTA */}
+          <div className={styles.tugu}>
+            <span className={styles.tuguPeak} />
+            <span className={styles.tuguColumn} />
+            <span className={styles.tuguFoot} />
+          </div>
+
+          {/* BANGUNAN PENDAPA */}
+          <div className={styles.pavilion}>
+            <span className={styles.pavilionRoof} />
+            <span className={styles.pavilionTop} />
+            <span className={styles.pavilionBody} />
+
+            <span className={styles.pavilionColumns}>
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
   );
-}
-
-/* KONTEN KIRI */
-.heroContent {
-  position: relative;
-  z-index: 3;
-  width: 56%;
-  padding: 65px 0 190px clamp(32px, 5.4vw, 92px);
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 17px;
-  margin-bottom: 45px;
-  border: 1px solid rgba(104, 157, 78, .12);
-  border-radius: 40px;
-  background: rgba(225, 241, 213, .72);
-  color: #163d2d;
-  font-size: clamp(11px, 1vw, 15px);
-  font-weight: 700;
-}
-
-.eyebrow svg {
-  flex-shrink: 0;
-}
-
-.brandLogos {
-  display: none;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.brandLogos img {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-}
-
-.heroContent h1 {
-  margin: 0;
-  color: #104b36;
-  font-size: clamp(38px, 4.1vw, 66px);
-  line-height: 1.12;
-  letter-spacing: -2.4px;
-  font-weight: 800;
-}
-
-.heroContent h1 span {
-  display: block;
-  margin-top: 9px;
-  color: #8bd52f;
-  font-size: clamp(27px, 3.5vw, 53px);
-  line-height: 1.17;
-  letter-spacing: -1.8px;
-}
-
-.description {
-  max-width: 630px;
-  margin: 23px 0 32px;
-  color: #244a39;
-  font-size: clamp(14px, 1.22vw, 19px);
-  line-height: 1.65;
-}
-
-.primaryCta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 19px;
-  min-height: 57px;
-  padding: 0 30px;
-  border-radius: 40px;
-  background: #91dc35;
-  color: #123c25;
-  font-size: 16px;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: 0 8px 22px rgba(116, 180, 45, .16);
-  transition: .22s ease;
-}
-
-.primaryCta:hover {
-  background: #a4e94c;
-  transform: translateY(-3px);
-  box-shadow: 0 12px 25px rgba(116, 180, 45, .24);
-}
-
-/* LANDMARK BAGIAN BAWAH */
-.landmark {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  bottom: 0;
-  width: 57%;
-  height: 210px;
-  opacity: .36;
-  pointer-events: none;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to top, black 15%, transparent 100%);
-  mask-image: linear-gradient(to top, black 15%, transparent 100%);
-}
-
-.hill {
-  position: absolute;
-  bottom: -80px;
-  width: 110%;
-  height: 170px;
-  border-radius: 50% 50% 0 0;
-}
-
-.hillBack {
-  left: -15%;
-  bottom: -95px;
-  background: #a6d78b;
-}
-
-.hillFront {
-  left: 22%;
-  bottom: -120px;
-  background: #80c766;
-}
-
-/* Pohon */
-.tree {
-  position: absolute;
-  bottom: 25px;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #76b957;
-}
-
-.tree i {
-  position: absolute;
-  left: 21px;
-  top: 36px;
-  width: 7px;
-  height: 44px;
-  background: #76b957;
-}
-
-.treeOne { left: 25%; transform: scale(1.1); }
-.treeTwo { left: 39%; transform: scale(.8); }
-.treeThree { left: 83%; transform: scale(1.1); }
-.treeFour { left: 94%; transform: scale(.8); }
-
-/* TUGU YOGYAKARTA */
-.tugu {
-  position: absolute;
-  left: 49%;
-  bottom: 20px;
-  width: 55px;
-  height: 170px;
-}
-
-.tuguPeak {
-  position: absolute;
-  top: 0;
-  left: 22px;
-  width: 13px;
-  height: 25px;
-  background: #68af4e;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.tuguColumn {
-  position: absolute;
-  top: 22px;
-  left: 15px;
-  width: 27px;
-  height: 115px;
-  background: #68af4e;
-  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
-}
-
-.tuguFoot {
-  position: absolute;
-  bottom: 0;
-  left: 3px;
-  width: 50px;
-  height: 25px;
-  background: #68af4e;
-}
-
-/* BANGUNAN BERGAYA PENDAPA */
-.pavilion {
-  position: absolute;
-  left: 64%;
-  bottom: 20px;
-  width: 190px;
-  height: 110px;
-}
-
-.pavilionRoof {
-  position: absolute;
-  top: 0;
-  width: 190px;
-  height: 47px;
-  background: #68af4e;
-  clip-path: polygon(50% 0, 100% 85%, 90% 100%, 10% 100%, 0 85%);
-}
-
-.pavilionTop {
-  position: absolute;
-  top: 43px;
-  left: 12px;
-  width: 166px;
-  height: 13px;
-  background: #68af4e;
-}
-
-.pavilionBody {
-  position: absolute;
-  top: 55px;
-  left: 19px;
-  width: 152px;
-  height: 54px;
-  background: #68af4e;
-}
-
-.pavilionColumns {
-  position: absolute;
-  top: 56px;
-  left: 35px;
-  right: 35px;
-  display: flex;
-  justify-content: space-between;
-}
-
-.pavilionColumns i {
-  width: 8px;
-  height: 52px;
-  background: #f1f8e9;
-}
-
-/* RESPONSIVE */
-@media (max-width: 1050px) {
-  .heroContent {
-    width: 59%;
-    padding-left: 38px;
-  }
-
-  .heroContent h1 {
-    font-size: clamp(36px, 4.6vw, 50px);
-    letter-spacing: -1.6px;
-  }
-
-  .heroContent h1 span {
-    font-size: clamp(26px, 3.7vw, 39px);
-  }
-
-  .description {
-    font-size: 14px;
-  }
-
-  .photoFrame,
-  .photoAccent {
-    left: 42%;
-  }
-
-  .landmark {
-    width: 65%;
-  }
-}
-
-@media (max-width: 700px) {
-  .hero {
-    min-height: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .heroContent {
-    width: 100%;
-    padding: 40px 25px 50px;
-  }
-
-  .eyebrow {
-    margin-bottom: 30px;
-    padding: 9px 12px;
-    font-size: 11px;
-  }
-
-  .heroContent h1 {
-    font-size: clamp(35px, 9vw, 48px);
-  }
-
-  .heroContent h1 span {
-    font-size: clamp(27px, 7vw, 37px);
-  }
-
-  .description {
-    font-size: 14px;
-  }
-
-  .photoFrame {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    height: 350px;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 86%);
-  }
-
-  .photoAccent {
-    display: none;
-  }
-
-  .landmark {
-    display: none;
-  }
-
-  .primaryCta {
-    min-height: 52px;
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 390px) {
-  .heroContent {
-    padding-right: 20px;
-    padding-left: 20px;
-  }
-
-  .eyebrow {
-    gap: 7px;
-    font-size: 10px;
-  }
 }
