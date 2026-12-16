@@ -51,15 +51,23 @@ export default function BrandHeader({
           priority
         />
 
-        <span className="brand-name">SIGELORA</span>
+          <span className="brand-name-si">SI</span>GELORA
       </Link>
 
       <div className="brand-divider" />
 
       <div className="brand-description">
-        <span>Sistem Informasi Geografis</span>
-        <span>Pendukung Penyusunan Dokumen Evaluasi Lingkungan Hidup (DELH)</span>
-        <strong>Jalan Kota Yogyakarta</strong>
+        <strong className="brand-description-title">
+          Sistem Informasi Geografis
+        </strong>
+      
+        <span>
+          Pendukung Penyusunan Dokumen Evaluasi Lingkungan Hidup (DELH)
+        </span>
+      
+        <strong className="brand-description-location">
+          Jalan Kota Yogyakarta
+        </strong>
       </div>
 
       <button
