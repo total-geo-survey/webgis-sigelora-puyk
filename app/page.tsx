@@ -53,9 +53,6 @@ export default function HomePage() {
             <ArrowRight size={25} />
           </Link>
         </div>
-
-        <div className="wave wave-one" />
-        <div className="wave wave-two" />
       </section>
     </main>
   );
