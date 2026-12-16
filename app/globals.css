@@ -205,14 +205,17 @@ button {
 }
 
 .hero {
-
   position: relative;
   min-height: calc(100svh - 92px);
   display: flex;
   align-items: center;
   overflow: hidden;
-  background: linear-gradient(110deg, #fbfff8 0%, #f5fff1 45%, #d9f2e4 100%);
-
+  background: linear-gradient(
+    180deg,
+    #fbfff8 0%,
+    #f8fff5 55%,
+    #eaf8e3 100%
+  );
 }
 
 .hero-photo {
@@ -252,6 +255,23 @@ button {
     rgba(251, 255, 248, 0.2) 60%,
     transparent 75%
   );
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28%;
+  background: linear-gradient(
+    180deg,
+    rgba(251, 255, 248, 0) 0%,
+    rgba(238, 250, 231, 0.55) 45%,
+    #dff3d5 100%
+  );
+  pointer-events: none;
+  z-index: 1;
 }
 
 .hero-content {
@@ -333,35 +353,6 @@ button {
 
   transform: translateY(-2px);
   background: #a9e943;
-
-}
-
-.wave {
-
-  position: absolute;
-  left: -5%;
-  width: 110%;
-  height: 160px;
-  bottom: -85px;
-  border-radius: 50% 50% 0 0;
-  transform: rotate(-2deg);
-
-}
-
-.wave-one {
-
-  background: #d9f3c7;
-  opacity: .88;
-  bottom: -60px;
-
-}
-
-.wave-two {
-
-  background: #9edb8e;
-  opacity: .8;
-  bottom: -108px;
-  transform: rotate(2deg);
 
 }
 
@@ -814,9 +805,6 @@ button {
 
 }
 
-.wave {
-
-  height: 125px;
 
 }
 
