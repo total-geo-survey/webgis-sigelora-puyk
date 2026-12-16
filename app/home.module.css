@@ -20,15 +20,15 @@
   overflow: hidden;
   background:
     radial-gradient(
-      circle at 12% 20%,
-      rgba(163, 211, 137, 0.10),
-      transparent 34%
+      ellipse at 12% 78%,
+      rgba(190, 225, 170, 0.18),
+      transparent 42%
     ),
     linear-gradient(115deg, #f7fbf3 0%, #f0f8eb 100%);
 }
 
 /* =========================================
-   FOTO KANAN DAN AKSEN DIAGONAL
+   FOTO KANAN DAN AKSEN DIAGONAL MELENGKUNG
    ========================================= */
 
 .photoAccent {
@@ -38,12 +38,25 @@
   right: 0;
   bottom: 0;
   left: 43%;
-  background: #a5d879;
+
+  background: #b4dc91;
+
   clip-path: polygon(
-    18% 0,
+    25% 0,
     100% 0,
     100% 100%,
-    0 100%
+    39% 100%,
+    34% 94%,
+    28% 85%,
+    21% 75%,
+    14% 65%,
+    8% 55%,
+    4% 47%,
+    2% 42%,
+    3% 36%,
+    6% 28%,
+    11% 18%,
+    18% 8%
   );
 }
 
@@ -56,11 +69,23 @@
   left: 43.6%;
   overflow: hidden;
   background: #dcebd4;
+
   clip-path: polygon(
-    18% 0,
+    25% 0,
     100% 0,
     100% 100%,
-    0 100%
+    39% 100%,
+    34% 94%,
+    28% 85%,
+    21% 75%,
+    14% 65%,
+    8% 55%,
+    4% 47%,
+    2% 42%,
+    3% 36%,
+    6% 28%,
+    11% 18%,
+    18% 8%
   );
 }
 
@@ -78,10 +103,10 @@
   inset: 0;
   background:
     linear-gradient(
-      100deg,
-      rgba(244, 250, 239, 0.08) 0%,
+      105deg,
+      rgba(244, 250, 239, 0.04) 0%,
       transparent 35%,
-      rgba(20, 53, 34, 0.12) 100%
+      rgba(20, 53, 34, 0.10) 100%
     );
 }
 
@@ -94,10 +119,10 @@
   z-index: 3;
   width: 55%;
   padding:
-    65px
+    55px
     0
-    170px
-    clamp(36px, 5vw, 88px);
+    150px
+    clamp(36px, 5.4vw, 90px);
 }
 
 .eyebrow {
@@ -106,9 +131,9 @@
   gap: 11px;
   padding: 10px 17px;
   margin-bottom: 39px;
-  border: 1px solid rgba(104, 157, 78, 0.15);
+  border: 1px solid rgba(104, 157, 78, 0.13);
   border-radius: 40px;
-  background: rgba(225, 241, 213, 0.78);
+  background: rgba(225, 241, 213, 0.76);
   color: #163d2d;
   font-size: clamp(11px, 1vw, 15px);
   font-weight: 700;
@@ -155,7 +180,7 @@
   margin: 24px 0 32px;
   color: #345644;
   font-size: clamp(14px, 1.16vw, 18px);
-  line-height: 1.7;
+  line-height: 1.6;
   font-weight: 400;
 }
 
@@ -198,24 +223,28 @@
   z-index: 2;
   left: 0;
   bottom: 0;
-  width: 58%;
-  height: 190px;
-  opacity: 0.23;
+  width: 54%;
+  height: 205px;
+  opacity: 0.25;
   pointer-events: none;
   overflow: hidden;
+
   -webkit-mask-image: linear-gradient(
     to top,
-    black 5%,
-    rgba(0, 0, 0, 0.75) 48%,
+    black 0%,
+    rgba(0, 0, 0, 0.8) 55%,
     transparent 100%
   );
+
   mask-image: linear-gradient(
     to top,
-    black 5%,
-    rgba(0, 0, 0, 0.75) 48%,
+    black 0%,
+    rgba(0, 0, 0, 0.8) 55%,
     transparent 100%
   );
 }
+
+/* Bukit */
 
 .hill {
   position: absolute;
@@ -277,7 +306,7 @@
   transform: scale(0.8);
 }
 
-/* Tugu */
+/* Tugu Yogyakarta */
 
 .tugu {
   position: absolute;
@@ -403,7 +432,7 @@
   }
 
   .landmark {
-    width: 65%;
+    width: 56%;
   }
 }
 
