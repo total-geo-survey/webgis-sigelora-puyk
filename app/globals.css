@@ -115,21 +115,25 @@ button {
 }
 
 .brand-description {
-
   display: flex;
   flex-direction: column;
-  font-size: 13px;
-  line-height: 1.35;
-  min-width: 300px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
   color: #183c32;
-
 }
 
 .brand-description strong {
+  font-size: 12px;
+  font-weight: 800;
+  color: #183c32;
+}
 
-  color: #2d8c1c;
-  font-size: 14px;
-
+.brand-description span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #183c32;
+  white-space: nowrap;
 }
 
 .main-nav {
