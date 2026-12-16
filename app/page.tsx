@@ -37,8 +37,12 @@ export default function HomePage() {
           </div>
 
           <h1>
-            Evaluasi Lingkungan Hidup (DELH)
-            <span>Jalan Kota Yogyakarta</span>
+            <span className="hero-title-main">
+              Evaluasi Lingkungan Hidup (DELH)
+            </span>
+            <span className="hero-title-location">
+              Jalan Kota Yogyakarta
+            </span>
           </h1>
 
           <p>
