@@ -216,13 +216,29 @@ button {
 }
 
 .hero-photo {
-
   position: absolute;
   inset: 0 0 0 36%;
   background-image: url("/background.png");
   background-size: cover;
   background-position: center 48%;
+  background-repeat: no-repeat;
 
+  /* Membuat foto menyatu dengan background */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.15) 12%,
+    rgba(0, 0, 0, 0.6) 28%,
+    black 48%
+  );
+
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.15) 12%,
+    rgba(0, 0, 0, 0.6) 28%,
+    black 48%
+  );
 }
 
 .hero-wash {
