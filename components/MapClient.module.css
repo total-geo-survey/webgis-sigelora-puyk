@@ -661,3 +661,35 @@
     max-height: 38vh;
   }
 }
+
+
+
+/* =========================================================
+   BASEMAP POSITION
+   Desktop: rata kanan, sejajar di atas peta.
+   Layar sempit: rata tengah secara otomatis.
+   ========================================================= */
+
+.basemap-switch {
+  left: auto !important;
+  right: 68px !important;
+  top: clamp(66px, 9vh, 82px);
+  width: max-content;
+  max-width: calc(100% - 90px);
+  transform: none;
+  justify-content: flex-end;
+  overflow-x: auto;
+}
+
+/* Saat ruang horizontal terbatas, posisikan tepat di tengah */
+@media (max-width: 600px) {
+  .basemap-switch {
+    left: 50% !important;
+    right: auto !important;
+    top: 66px;
+    width: max-content;
+    max-width: calc(100% - 64px);
+    transform: translateX(-50%);
+    justify-content: center;
+  }
+}
