@@ -463,13 +463,19 @@
 }
 
 
-/* RESPONSIVE LAYOUT — tablet, mobile, dan desktop */
+/* =========================================================
+   SIGELORA — RESPONSIVE FLUID (mengikuti JSX yang digunakan)
+   Search wrapper memiliki inline style sendiri di MapClient.tsx.
+   Karena itu, aturan ini hanya mengatur komponen yang relevan.
+   ========================================================= */
+
 .map-workspace {
   position: relative;
+  display: block;
   flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   min-height: 0;
-  width: 100%;
   overflow: hidden;
 }
 
@@ -480,14 +486,33 @@
   height: 100%;
 }
 
-.map-search {
-  width: clamp(240px, 38vw, 470px);
-  max-width: calc(100% - 420px);
+/* Search wrapper dirender dengan class global, bukan CSS module.
+   Posisi/lebarnya sudah diatur oleh inline style JSX. */
+:global(.map-search-container) {
+  max-width: calc(100% - 24px) !important;
 }
 
+/* Basemap ditempatkan di bawah search agar tidak saling menimpa.
+   Ukuran mengikuti isi, lalu dapat discroll jika ruang menyempit. */
 .basemap-switch {
-  max-width: calc(100% - 390px);
+  position: absolute;
+  z-index: 1100;
+  top: clamp(66px, 9vh, 82px);
+  left: 12px;
+  right: 58px;
+  width: max-content;
+  max-width: calc(100% - 70px);
+  min-width: 0;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 4px;
   overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
   scrollbar-width: none;
 }
 
@@ -495,40 +520,31 @@
   display: none;
 }
 
-.layer-sidebar {
-  width: clamp(260px, 27vw, 330px);
-  max-width: calc(100% - 32px);
-  box-sizing: border-box;
+.basemap-switch button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
+  padding: clamp(7px, 1vw, 10px) clamp(9px, 1.25vw, 14px);
+  font-size: clamp(10px, 1vw, 13px);
 }
 
-.sidebar-collapse {
-  left: calc(clamp(260px, 27vw, 330px) + 16px) !important;
-  right: auto !important;
-}
-
-.sidebar-collapse:not(.open) {
-  left: 0 !important;
-  right: auto !important;
-}
-
-.map-legend {
-  width: max-content;
-  min-width: 180px;
-  max-width: min(300px, calc(100% - 32px));
-  max-height: min(42vh, 360px);
-  overflow-y: auto;
-  box-sizing: border-box;
-}
-
+/* Kontrol peta selalu di kanan, tidak mengambil ruang basemap */
 .map-controls {
+  position: absolute;
+  z-index: 1150;
+  top: clamp(66px, 9vh, 82px) !important;
+  right: 10px !important;
+  left: auto !important;
+  bottom: auto !important;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
 }
 
 .map-controls button {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: clamp(33px, 3.2vw, 38px);
+  height: clamp(33px, 3.2vw, 38px);
+  flex: 0 0 auto;
 }
 
 .map-controls .fullscreen-control {
@@ -536,280 +552,116 @@
   inset: auto !important;
   margin: 0 !important;
   transform: none !important;
-  flex: 0 0 auto;
 }
 
-/* Layar menengah */
-@media (max-width: 1050px) {
-  .map-search {
-    left: 360px;
-    right: 145px;
-    transform: none;
-    width: auto;
-    max-width: none;
-  }
-
-  .basemap-switch {
-    right: 65px;
-    max-width: calc(100% - 390px);
-  }
-
-  .layer-sidebar {
-    width: 290px;
-  }
-
-  .sidebar-collapse {
-    left: 306px !important;
-  }
+/* Sidebar fluid: lebar mengikuti viewport, dibatasi maksimum */
+.layer-sidebar {
+  position: absolute;
+  z-index: 1200;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: min(330px, calc(100% - 56px));
+  max-width: 330px;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-/* Tablet dan ponsel */
-@media (max-width: 760px) {
-  .map-search {
-    top: 10px;
-    left: 10px;
-    right: 10px;
-    width: auto;
-    max-width: none;
-    height: 43px;
-    padding: 0 13px;
-    transform: none;
-    box-sizing: border-box;
-  }
+.sidebar-collapse {
+  position: absolute;
+  z-index: 1250 !important;
+  top: 50%;
+  left: min(342px, calc(100% - 42px)) !important;
+  right: auto !important;
+  transform: translateY(-50%) !important;
+  width: 30px;
+  height: 52px;
+}
 
-  .map-search input {
-    font-size: 12px;
-  }
+.sidebar-collapse:not(.open) {
+  left: 0 !important;
+  right: auto !important;
+}
 
+/* Legenda dan status selalu berada di dalam viewport peta */
+.map-legend {
+  position: absolute;
+  z-index: 1100;
+  right: 10px !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: 10px !important;
+  width: max-content;
+  min-width: min(150px, calc(100% - 64px));
+  max-width: min(300px, calc(100% - 64px));
+  max-height: min(42vh, 360px);
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.map-loading {
+  right: 54px;
+  bottom: 10px;
+  max-width: calc(100% - 72px);
+  box-sizing: border-box;
+}
+
+/* Semua ukuran diatur kontinu, bukan berdasarkan tipe perangkat */
+@media (max-width: 600px) {
   .basemap-switch {
-    top: 62px;
-    left: 10px !important;
-    right: 58px !important;
-    width: auto !important;
-    max-width: none !important;
-    transform: none !important;
-    display: flex !important;
-    justify-content: flex-start;
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    padding: 4px;
-    gap: 3px;
-    box-sizing: border-box;
-  }
-
-  .basemap-switch button {
-    flex: 0 0 auto !important;
-    min-width: max-content;
-    padding: 8px 11px;
-    font-size: 11px;
+    top: 66px;
+    left: 8px;
+    right: 50px;
+    max-width: calc(100% - 58px);
   }
 
   .map-controls {
-    top: 62px !important;
-    right: 10px !important;
-    bottom: auto !important;
-    left: auto !important;
-    z-index: 550;
-  }
-
-  .map-controls button {
-    width: 35px;
-    height: 35px;
-    flex-basis: 35px;
-  }
-
-  .layer-sidebar {
-    top: 108px;
-    bottom: 10px;
-    left: 8px;
-    width: min(300px, calc(100% - 48px));
-    max-width: none;
-    padding: 14px;
-    border-radius: 17px;
-    z-index: 600;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  .sidebar-collapse {
-    top: 50%;
-    left: min(308px, calc(100% - 40px)) !important;
-    width: 28px;
-    height: 48px;
-    z-index: 650 !important;
-  }
-
-  .sidebar-collapse:not(.open) {
-    left: 0 !important;
-  }
-
-  .map-legend {
-    right: 10px !important;
-    left: auto !important;
-    bottom: 10px !important;
-    top: auto !important;
-    min-width: 145px;
-    max-width: min(230px, calc(100% - 64px));
-    max-height: 32vh;
-    padding: 10px 12px;
-    font-size: 11px;
-    gap: 7px;
-  }
-
-  .map-legend strong {
-    font-size: 10px;
-  }
-
-  .map-loading {
-    right: 54px;
-    bottom: 10px;
-    max-width: calc(100% - 75px);
-    font-size: 10px;
-    padding: 7px 9px;
-  }
-}
-
-/* Ponsel kecil */
-@media (max-width: 420px) {
-  .map-search {
-    top: 8px;
-    left: 8px;
-    right: 8px;
-    height: 40px;
-  }
-
-  .basemap-switch {
-    top: 56px;
-    left: 8px !important;
-    right: 52px !important;
-  }
-
-  .basemap-switch button {
-    padding: 7px 9px;
-    font-size: 10px;
-  }
-
-  .map-controls {
-    top: 56px !important;
+    top: 66px !important;
     right: 8px !important;
   }
 
   .map-controls button {
-    width: 33px;
-    height: 33px;
-    flex-basis: 33px;
+    width: 34px;
+    height: 34px;
   }
 
   .layer-sidebar {
-    top: 100px;
-    left: 7px;
+    top: 110px;
     bottom: 8px;
-    width: calc(100% - 42px);
-    padding: 12px;
-  }
-
-  .sidebar-heading {
-    font-size: 16px;
-  }
-
-  .layer-item {
-    gap: 8px;
-    font-size: 11px;
-  }
-
-  .toggle {
-    flex: 0 0 35px;
+    left: 8px;
+    width: min(300px, calc(100% - 44px));
+    padding: 13px;
   }
 
   .sidebar-collapse {
-    left: calc(100% - 35px) !important;
+    left: min(308px, calc(100% - 36px)) !important;
+    width: 28px;
+    height: 48px;
   }
 
   .map-legend {
-    right: 7px !important;
+    right: 8px !important;
     bottom: 8px !important;
-    min-width: 130px;
     max-width: calc(100% - 56px);
-    padding: 9px 10px;
-  }
-
-  .map-loading {
-    right: 48px;
-    bottom: 8px;
+    max-height: 34vh;
   }
 }
 
-/* Orientasi landscape pada ponsel */
-@media (max-width: 760px) and (orientation: landscape) {
+/* Tinggi layar pendek: kontrol lebih rapat secara proporsional */
+@media (max-height: 520px) {
+  .basemap-switch,
+  .map-controls {
+    top: 58px !important;
+  }
+
   .layer-sidebar {
     top: 8px;
     bottom: 8px;
-    width: min(270px, 42vw);
-  }
-
-  .map-search {
-    left: min(290px, 45vw);
-    right: 145px;
-    width: auto;
-  }
-
-  .basemap-switch {
-    top: 62px;
-    left: min(290px, 45vw) !important;
-    right: 58px !important;
-  }
-
-  .map-controls {
-    top: 62px !important;
   }
 
   .map-legend {
-    max-height: 45vh;
-  }
-}
-
-
-/* =========================================================
-   FIX BASEMAP SWITCH — MOBILE
-   Membuat pilihan OSM, Orthophoto, dan Satelit mengikuti
-   lebar konten, bukan memenuhi seluruh lebar peta.
-   ========================================================= */
-
-@media (max-width: 760px) {
-  .basemap-switch {
-    left: 10px !important;
-    right: auto !important;
-    width: max-content !important;
-    max-width: calc(100% - 58px) !important;
-    min-width: 0;
-    flex: 0 1 auto;
-    justify-content: flex-start;
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    border-radius: 24px;
-  }
-
-  .basemap-switch button {
-    flex: 0 0 auto !important;
-    min-width: 0 !important;
-    white-space: nowrap;
-    padding: 8px 11px;
-  }
-}
-
-/* Ponsel kecil: kontrol tetap ringkas dan tidak menyentuh tombol peta */
-@media (max-width: 420px) {
-  .basemap-switch {
-    left: 8px !important;
-    right: auto !important;
-    max-width: calc(100% - 52px) !important;
-    padding: 4px;
-    gap: 2px;
-  }
-
-  .basemap-switch button {
-    padding: 7px 9px;
-    font-size: 10px;
+    max-height: 38vh;
   }
 }
