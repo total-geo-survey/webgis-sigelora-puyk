@@ -7,56 +7,79 @@ import styles from "./home.module.css";
 
 export default function HomePage() {
   return (
-    <main className="home-page">
+    <main className={styles.homePage}>
       <BrandHeader active="home" />
 
-      <section className="hero">
-        <div className="hero-photo" />
-        <div className="hero-wash" />
+      <section className={styles.hero}>
+        <div className={styles.heroPhoto} />
+        <div className={styles.photoOverlay} />
+        <div className={styles.geoAccent} />
+        <div className={styles.geoAccentSmall} />
 
-        <div className="hero-content">
-          <div className="eyebrow">
+        <div className={styles.heroContent}>
+          <div className={styles.eyebrow}>
             <Image
               src="/logoJogja.png"
               alt="Logo Kota Yogyakarta"
-              width={48}
-              height={48}
-              className="brand-image"
+              width={38}
+              height={38}
+              className={styles.brandImage}
               priority
             />
 
             <Image
               src="/logoDPUPKP.png"
               alt="Logo DPUPKP Kota Yogyakarta"
-              width={48}
-              height={48}
-              className="brand-image"
+              width={38}
+              height={38}
+              className={styles.brandImage}
               priority
             />
 
             <span>DELH · Jalan Kota Yogyakarta</span>
           </div>
 
+          <div className={styles.titleAccent}>
+            SISTEM INFORMASI GEOGRAFIS
+          </div>
+
           <h1>
-            Evaluasi Lingkungan Hidup (DELH)
+            Evaluasi Lingkungan
+            <br />
+            Hidup (DELH)
             <span>Jalan Kota Yogyakarta</span>
           </h1>
 
-          <p>
-            Platform geospasial untuk mendukung penyusunan dan analisis
-            Dokumen Evaluasi Lingkungan Hidup (DELH) ruas jalan Kota
-            Yogyakarta.
+          <p className={styles.description}>
+            Platform geospasial interaktif untuk mendukung penyusunan,
+            pemantauan, dan analisis Dokumen Evaluasi Lingkungan Hidup
+            (DELH) ruas jalan Kota Yogyakarta secara akurat dan transparan.
           </p>
 
-          <Link href="/peta" className="primary-cta">
-            <Map size={27} />
-            <span>Buka Peta</span>
-            <ArrowRight size={25} />
+          <Link href="/peta" className={styles.primaryCta}>
+            <Map size={21} strokeWidth={2.2} />
+            <span>Buka Peta Interaktif</span>
+            <ArrowRight size={20} strokeWidth={2.2} />
           </Link>
+
+          <div className={styles.heroMeta}>
+            <span />
+            DPUPKP KOTA YOGYAKARTA
+          </div>
         </div>
 
-        <div className="wave wave-one" />
-        <div className="wave wave-two" />
+        <div className={styles.cityOrnament}>
+          <span className={styles.cityLine} />
+          <span className={styles.cityTower} />
+          <span className={styles.cityBuilding} />
+          <span className={styles.cityTree} />
+        </div>
+
+        <div className={styles.heroIndex}>
+          <span>01</span>
+          <span className={styles.indexLine} />
+          YOGYAKARTA
+        </div>
       </section>
     </main>
   );
