@@ -284,19 +284,21 @@ button {
 }
 
 .eyebrow {
-
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 20px;
-  border: 1px solid #83b66c;
-  border-radius: 30px;
-  color: #174a36;
-  font-weight: 700;
-  font-size: 15px;
-  background: #ffffffb8;
-  margin-bottom: 34px;
+  gap: 9px;
+  padding: 10px 15px;
+  border: 1px solid rgba(112, 153, 91, 0.35);
+  border-radius: 999px;
+  background: rgba(239, 247, 231, 0.75);
+  color: #6C9B50;
+}
 
+.eyebrow span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #466B4D;
 }
 
 .eyebrow svg {
