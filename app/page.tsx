@@ -1,7 +1,6 @@
 
-import Image from "next/image";
 import Link from "next/link";
-import { Map, ArrowRight } from "lucide-react";
+import { Map, ArrowRight, Sparkle } from "lucide-react";
 import BrandHeader from "@/components/BrandHeader";
 
 export default function HomePage() {
@@ -17,9 +16,6 @@ export default function HomePage() {
           <div className="eyebrow">
             <Sparkle size={14} strokeWidth={1.8} />
             <span>DELH · JALAN KOTA YOGYAKARTA</span>
-          </div>
-
-            <span>DELH · Jalan Kota Yogyakarta</span>
           </div>
 
           <h1>
