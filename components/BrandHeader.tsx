@@ -112,17 +112,6 @@ export default function BrandHeader({
         </Link>
 
         <Link
-          href="/statistik"
-          className={
-            active === "statistics" ? "nav-link active" : "nav-link"
-          }
-          onClick={closeMenu}
-        >
-          <ChartNoAxesColumn />
-          <span>Statistik</span>
-        </Link>
-
-        <Link
           href="/katalog-data"
           className={active === "catalog" ? "nav-link active" : "nav-link"}
           onClick={closeMenu}
