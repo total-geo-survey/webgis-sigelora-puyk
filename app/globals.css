@@ -870,4 +870,13 @@ button {
   color: #183c32;
   white-space: nowrap;
 }  
+
+/* WARNA DESKRIPSI HEADER SIGELORA */
+.brand-description .brand-description-location {
+  display: block;
+  color: #8BCB45 !important;
+  font-size: 12px;
+  font-weight: 800 !important;
+}
+
 }
