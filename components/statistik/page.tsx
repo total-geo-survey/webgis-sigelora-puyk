@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import BrandHeader from "@/components/BrandHeader";
 import styles from "./statistik.module.css";
 
 const categories = [
@@ -56,6 +57,8 @@ export default function StatistikContent() {
   const filteredCategories = useMemo(() => {
     const keyword = search.toLowerCase().trim();
 
+    if (!keyword) return categories;
+
     return categories.filter((category) =>
       `${category.name} ${category.detail}`
         .toLowerCase()
@@ -63,9 +66,16 @@ export default function StatistikContent() {
     );
   }, [search]);
 
+  const selectedCategory = categories.find(
+    (category) => category.name === activeCategory
+  );
+
   return (
     <main className={styles["statistics-page"]}>
+      <BrandHeader active="statistics" />
+
       <div className={styles["statistics-shell"]}>
+        {/* INTRO */}
         <section className={styles["statistics-intro"]}>
           <div className={styles["statistics-eyebrow"]}>
             <span>✦</span>
@@ -83,9 +93,11 @@ export default function StatistikContent() {
           </p>
         </section>
 
+        {/* SEARCH DAN RINGKASAN */}
         <section className={styles["statistics-search-panel"]}>
           <div className={styles["statistics-search"]}>
             <span>⌕</span>
+
             <input
               type="text"
               placeholder="Cari statistik berdasarkan layer, kategori, atau kata kunci..."
@@ -127,6 +139,7 @@ export default function StatistikContent() {
           </div>
         </section>
 
+        {/* KATEGORI STATISTIK */}
         <section className={styles["statistics-section"]}>
           <div className={styles["statistics-section-heading"]}>
             <div>
@@ -147,30 +160,43 @@ export default function StatistikContent() {
               <button
                 key={category.name}
                 type="button"
-                className={`${styles["statistics-category-card"]} ${
-                  styles[category.tone]
-                } ${
+                aria-pressed={activeCategory === category.name}
+                className={[
+                  styles["statistics-category-card"],
+                  styles[category.tone],
                   activeCategory === category.name
                     ? styles.active
-                    : ""
-                }`}
+                    : "",
+                ].join(" ")}
                 onClick={() =>
-                  setActiveCategory(category.name)
+                  setActiveCategory(
+                    activeCategory === category.name
+                      ? ""
+                      : category.name
+                  )
                 }
               >
-                <span className={styles["statistics-category-symbol"]}>
+                <span
+                  className={styles["statistics-category-symbol"]}
+                >
                   {category.icon}
                 </span>
 
-                <span className={styles["statistics-category-name"]}>
+                <span
+                  className={styles["statistics-category-name"]}
+                >
                   {category.name}
                 </span>
 
-                <span className={styles["statistics-category-detail"]}>
+                <span
+                  className={styles["statistics-category-detail"]}
+                >
                   {category.detail}
                 </span>
 
-                <span className={styles["statistics-category-arrow"]}>
+                <span
+                  className={styles["statistics-category-arrow"]}
+                >
                   ↗
                 </span>
               </button>
@@ -188,19 +214,45 @@ export default function StatistikContent() {
           )}
         </section>
 
-        {activeCategory && (
-          <div className={styles["statistics-selection"]}>
-            Kategori dipilih: <strong>{activeCategory}</strong>
+        {/* DETAIL KATEGORI TERPILIH */}
+        {selectedCategory && (
+          <section className={styles["statistics-selection"]}>
+            <div>
+              <span className={styles["statistics-kicker"]}>
+                DETAIL KATEGORI
+              </span>
+
+              <h3>{selectedCategory.name}</h3>
+
+              <p>{selectedCategory.detail}</p>
+            </div>
+
             <button
               type="button"
               onClick={() => setActiveCategory("")}
+              aria-label="Tutup detail kategori"
             >
-              Tutup
+              ×
             </button>
-          </div>
+
+            <div className={styles["statistics-detail-content"]}>
+              {selectedCategory.name === "Data Spasial" ? (
+                <p>
+                  Statistik data spasial akan menampilkan jumlah
+                  layer, jumlah fitur, serta informasi panjang
+                  dan luas berdasarkan data GeoJSON yang tersedia.
+                </p>
+              ) : (
+                <p>
+                  Informasi statistik untuk kategori{" "}
+                  <strong>{selectedCategory.name}</strong> akan
+                  ditampilkan berdasarkan data yang tersedia.
+                </p>
+              )}
+            </div>
+          </section>
         )}
       </div>
     </main>
   );
 }
-
