@@ -17,7 +17,7 @@ import {
 export default function BrandHeader({
   active,
 }: {
-  active: "home" | "map" | "upload" | "catalog";
+  active: "home" | "map" | "upload" | "catalog" | "statistics";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -112,8 +112,10 @@ export default function BrandHeader({
         </Link>
 
         <Link
-          href="/#statistik"
-          className="nav-link"
+          href="/statistik"
+          className={
+            active === "statistics" ? "nav-link active" : "nav-link"
+          }
           onClick={closeMenu}
         >
           <ChartNoAxesColumn />
