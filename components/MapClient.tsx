@@ -60,7 +60,7 @@ const SEARCH_LAYER_CONFIG = [
   { id: "batas_administrasi_kemantren", fields: ["nama", "kecamatan", "kemantren"], nameField: "nama", regionFields: ["kecamatan", "kemantren"], section: "Batas Administrasi" as const },
   { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan", "kemantren"], nameField: "nama", regionFields: ["kelurahan", "kecamatan", "kemantren"], section: "Batas Administrasi" as const },
   { id: "jalan_lingkungan", fields: ["nama_jalan", "kemantren", "kelurahan"], nameField: "nama_jalan", regionFields: ["kelurahan", "kemantren"], section: "Jaringan Jalan" as const },
-  { id: "jalan_kota_poligon", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"], section: "Jaringan Jalan" as const },
+  { id: "jalan_kota_garis", fields: [], nameField: "", regionFields: [], section: "Jaringan Jalan" as const },
 ];
 
 const layerGroups: { title: string; ids: string[] }[] = [
@@ -410,6 +410,103 @@ const getGeometryType = (geojson: FeatureCollection): LegendGeometry => {
   return "polygon";
 };
 
+// Mengambil koordinat garis untuk pencocokan spasial dengan poligon.
+const getLineCoordinates = (feature: Feature): [number, number][] => {
+  const coordinates = (feature.geometry as any)?.coordinates;
+  const output: [number, number][] = [];
+  const walk = (value: any) => {
+    if (!Array.isArray(value)) return;
+    if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+      output.push([value[0], value[1]]);
+      return;
+    }
+    value.forEach(walk);
+  };
+  walk(coordinates);
+  return output;
+};
+
+const pointInRing = (point: [number, number], ring: number[][]): boolean => {
+  const [x, y] = point;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    const crosses = (yi > y) !== (yj > y) &&
+      x < ((xj - xi) * (y - yi)) / ((yj - yi) || Number.EPSILON) + xi;
+    if (crosses) inside = !inside;
+  }
+  return inside;
+};
+
+const polygonContainsPoint = (polygon: Feature, point: [number, number]): boolean => {
+  const geometry = polygon.geometry as any;
+  if (!geometry) return false;
+  const polygons: number[][][][] = geometry.type === "Polygon"
+    ? [geometry.coordinates]
+    : geometry.type === "MultiPolygon"
+      ? geometry.coordinates
+      : [];
+  return polygons.some((rings) =>
+    Array.isArray(rings?.[0]) && pointInRing(point, rings[0]) &&
+    !rings.slice(1).some((hole) => pointInRing(point, hole))
+  );
+};
+
+// Cari pasangan garis-poligon berdasarkan posisi, bukan kesamaan nama kolom.
+const findPolygonForLine = (
+  lineFeature: Feature,
+  polygons: FeatureCollection
+): Feature | null => {
+  const coordinates = getLineCoordinates(lineFeature);
+  if (!coordinates.length) return null;
+  const sampleCount = Math.min(25, coordinates.length);
+  const samples = Array.from({ length: sampleCount }, (_, index) => {
+    const coordinateIndex = sampleCount === 1
+      ? 0
+      : Math.round((index * (coordinates.length - 1)) / (sampleCount - 1));
+    return coordinates[coordinateIndex];
+  });
+
+  let best: Feature | null = null;
+  let bestScore = 0;
+  for (const polygon of polygons.features) {
+    if (!polygon.geometry || !["Polygon", "MultiPolygon"].includes(polygon.geometry.type)) continue;
+    const score = samples.filter((point) => polygonContainsPoint(polygon, point)).length / samples.length;
+    if (score > bestScore) {
+      best = polygon;
+      bestScore = score;
+    }
+  }
+  return bestScore >= 0.2 ? best : null;
+};
+
+const findLineForPolygon = (
+  polygon: Feature,
+  lines: FeatureCollection
+): Feature | null => {
+  let best: Feature | null = null;
+  let bestScore = 0;
+  for (const line of lines.features) {
+    if (!line.geometry || !["LineString", "MultiLineString"].includes(line.geometry.type)) continue;
+    const coordinates = getLineCoordinates(line);
+    if (!coordinates.length) continue;
+    const sampleCount = Math.min(25, coordinates.length);
+    const samples = Array.from({ length: sampleCount }, (_, index) => {
+      const coordinateIndex = sampleCount === 1
+        ? 0
+        : Math.round((index * (coordinates.length - 1)) / (sampleCount - 1));
+      return coordinates[coordinateIndex];
+    });
+    const score = samples.filter((point) => polygonContainsPoint(polygon, point)).length / samples.length;
+    if (score > bestScore) {
+      best = line;
+      bestScore = score;
+    }
+  }
+  return bestScore >= 0.2 ? best : null;
+};
+
 const escapePopupHTML = (value: unknown) =>
   String(value ?? "-").replace(/[&<>\"']/g, (char) => {
     const entities: Record<string, string> = {
@@ -559,6 +656,7 @@ export default function MapClient() {
   const searchDataCacheRef = useRef<Record<string, FeatureCollection>>({});
   // Cache khusus data garis Jalan Kota sebagai sumber atribut.
   const jalanKotaGarisRef = useRef<FeatureCollection | null>(null);
+  const jalanKotaGarisLayerRef = useRef<Leaflet.GeoJSON | null>(null);
   const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -785,98 +883,15 @@ export default function MapClient() {
     return data;
   };
 
-  // Mengambil atribut garis berdasarkan kolom identitas/nilai yang sama pada poligon dan garis.
+  // Atribut popup poligon diambil dari fitur garis yang berada di dalam poligon tersebut.
   const getJalanKotaAttributes = (
-    polygonProperties: Record<string, unknown> | null | undefined
+    polygonFeature: Feature
   ): Record<string, unknown> | null | undefined => {
     const garisData = jalanKotaGarisRef.current;
-    if (!garisData || !polygonProperties) return polygonProperties;
-
-    const normalizeKey = (key: string) =>
-      key.toLocaleLowerCase("id").replace(/[^a-z0-9]/g, "");
-    const normalizeValue = (value: unknown) =>
-      String(value ?? "").trim().toLocaleLowerCase("id");
-    const isUsable = (value: unknown) => {
-      const normalized = normalizeValue(value);
-      return normalized !== "" && normalized !== "-" && normalized !== "null" && normalized !== "undefined";
-    };
-    const preferredKeys = [
-      "idruas",
-      "noruas",
-      "koderuas",
-      "idjalan",
-      "kodejalan",
-      "labelnama",
-      "namaruas",
-      "namajalan",
-    ];
-
-    const lineFeatures = garisData.features.filter(
-      (feature) => feature.properties && typeof feature.properties === "object"
-    );
-    const polygonKeyByNormalized = new Map(
-      Object.keys(polygonProperties).map((key) => [normalizeKey(key), key])
-    );
-
-    // Prioritaskan kolom identitas ruas. Pasangan harus tunggal agar tidak salah mengambil ruas.
-    for (const preferredKey of preferredKeys) {
-      const polygonKey = polygonKeyByNormalized.get(preferredKey);
-      if (!polygonKey || !isUsable(polygonProperties[polygonKey])) continue;
-
-      const value = normalizeValue(polygonProperties[polygonKey]);
-      const matches = lineFeatures.filter((feature) => {
-        const properties = feature.properties as Record<string, unknown>;
-        const lineKey = Object.keys(properties).find(
-          (key) => normalizeKey(key) === preferredKey
-        );
-        return !!lineKey && isUsable(properties[lineKey]) &&
-          normalizeValue(properties[lineKey]) === value;
-      });
-
-      if (matches.length === 1) {
-        return matches[0].properties as Record<string, unknown>;
-      }
-    }
-
-    // Fallback untuk nama kolom lain yang sama di kedua GeoJSON.
-    const sharedKeys = Object.keys(polygonProperties)
-      .map((polygonKey) => ({ polygonKey, normalized: normalizeKey(polygonKey) }))
-      .filter(({ normalized, polygonKey }) =>
-        normalized.length > 0 && isUsable(polygonProperties[polygonKey]) &&
-        lineFeatures.some((feature) =>
-          Object.keys(feature.properties as Record<string, unknown>)
-            .some((key) => normalizeKey(key) === normalized)
-        )
-      );
-
-    if (!sharedKeys.length) return polygonProperties;
-
-    const scored = lineFeatures.map((feature) => {
-      const properties = feature.properties as Record<string, unknown>;
-      let score = 0;
-      for (const item of sharedKeys) {
-        const lineKey = Object.keys(properties).find(
-          (key) => normalizeKey(key) === item.normalized
-        );
-        if (lineKey && isUsable(properties[lineKey]) &&
-          normalizeValue(properties[lineKey]) === normalizeValue(polygonProperties[item.polygonKey])) {
-          score += preferredKeys.includes(item.normalized) ? 5 : 1;
-        }
-      }
-      return { feature, score };
-    }).filter((item) => item.score > 0);
-
-    scored.sort((a, b) => b.score - a.score);
-    if (!scored.length) return polygonProperties;
-
-    const bestScore = scored[0].score;
-    const bestMatches = scored.filter((item) => item.score === bestScore);
-    if (bestMatches.length !== 1) {
-      console.warn("Pasangan atribut Jalan Kota tidak unik; atribut poligon digunakan.");
-      return polygonProperties;
-    }
-
-    return bestMatches[0].feature.properties as Record<string, unknown>;
+    if (!garisData) return polygonFeature.properties as Record<string, unknown> | null;
+    const matchingLine = findLineForPolygon(polygonFeature, garisData);
+    return matchingLine?.properties as Record<string, unknown> | null | undefined
+      ?? polygonFeature.properties as Record<string, unknown> | null | undefined;
   };
 
   const toggleLayer = async (id: string) => {
@@ -900,9 +915,15 @@ export default function MapClient() {
     if (existingLayer) {
       if (map.hasLayer(existingLayer)) {
         map.removeLayer(existingLayer);
+        if (id === "jalan_kota_poligon" && jalanKotaGarisLayerRef.current && map.hasLayer(jalanKotaGarisLayerRef.current)) {
+          map.removeLayer(jalanKotaGarisLayerRef.current);
+        }
         setEnabled((prev) => ({ ...prev, [id]: false }));
       } else {
         existingLayer.addTo(map);
+        if (id === "jalan_kota_poligon" && jalanKotaGarisLayerRef.current) {
+          jalanKotaGarisLayerRef.current.addTo(map);
+        }
         setEnabled((prev) => ({ ...prev, [id]: true }));
       }
       return;
@@ -975,9 +996,7 @@ export default function MapClient() {
           featureLayer.bindPopup(
             createPopupContent(
               id === "jalan_kota_poligon"
-                ? getJalanKotaAttributes(
-                    feature.properties as Record<string, unknown> | null
-                  )
+                ? getJalanKotaAttributes(feature as Feature)
                 : feature.properties,
               asset.label
             ),
@@ -996,6 +1015,42 @@ export default function MapClient() {
 
       dataLayersRef.current[id] = layer;
       layer.addTo(map);
+
+      // Garis Jalan Kota tetap menjadi layer Leaflet yang aktif, tetapi simbolnya transparan.
+      // Karena ditambahkan setelah poligon, garis tersembunyi dapat menerima klik/popup.
+      if (id === "jalan_kota_poligon") {
+        const garisData = await loadJalanKotaGaris();
+        const hiddenLineLayer = L.geoJSON(garisData, {
+          style: () => ({
+            color: "#000000",
+            weight: 14,
+            opacity: 0,
+            fillOpacity: 0,
+          }),
+          interactive: true,
+          onEachFeature: (lineFeature, lineLayer) => {
+            lineLayer.bindPopup(
+              createPopupContent(
+                lineFeature.properties as Record<string, unknown> | null,
+                "Jalan Kota"
+              ),
+              {
+                maxWidth: 360,
+                minWidth: 220,
+                maxHeight: 320,
+                autoPan: true,
+                keepInView: true,
+                autoPanPadding: [20, 20],
+                className: "sigelora-feature-popup",
+              }
+            );
+          },
+        });
+        jalanKotaGarisLayerRef.current = hiddenLineLayer;
+        dataLayersRef.current["__jalan_kota_garis_hidden"] = hiddenLineLayer;
+        hiddenLineLayer.addTo(map);
+      }
+
       setEnabled((prev) => ({ ...prev, [id]: true }));
       console.log(`Layer berhasil dimuat: ${asset.label}`);
     } catch (error) {
@@ -1148,7 +1203,7 @@ export default function MapClient() {
 
           let data = searchDataCacheRef.current[config.id];
           if (!data) {
-            const url = getPublicR2ObjectUrl(asset.objectKey);
+            const url = getPublicR2ObjectUrl(asset.objectKey.trim());
             if (!url) throw new Error("URL data GeoJSON belum tersedia.");
             const response = await fetch(url);
             if (!response.ok) throw new Error(`Gagal memuat ${asset.label}.`);
@@ -1166,9 +1221,67 @@ export default function MapClient() {
       for (const item of searchableLayers) {
         if (!item.asset || !item.data) continue;
 
+        // Jalan Kota dicari dari SEMUA atribut GeoJSON garis, tidak bergantung nama kolom.
+        if (item.config.id === "jalan_kota_garis") {
+          const polygonAsset = r2LayerAssets.find(
+            (asset) => asset.id === "jalan_kota_poligon" && asset.format === "geojson"
+          );
+          if (!polygonAsset) throw new Error("Asset jalan_kota_poligon tidak ditemukan.");
+
+          let polygonData = searchDataCacheRef.current["jalan_kota_poligon"];
+          if (!polygonData) {
+            const polygonUrl = getPublicR2ObjectUrl(polygonAsset.objectKey.trim());
+            if (!polygonUrl) throw new Error("URL data Jalan Kota Poligon belum tersedia.");
+            const polygonResponse = await fetch(polygonUrl);
+            if (!polygonResponse.ok) throw new Error("Gagal memuat Jalan Kota Poligon.");
+            polygonData = (await polygonResponse.json()) as FeatureCollection;
+            searchDataCacheRef.current["jalan_kota_poligon"] = polygonData;
+          }
+
+          for (const lineFeature of item.data.features) {
+            const properties = (lineFeature.properties || {}) as Record<string, unknown>;
+            const entries = Object.entries(properties).filter(([, value]) => {
+              const normalized = normalize(value);
+              return normalized !== "" && normalized !== "-" && normalized !== "null" && normalized !== "undefined";
+            });
+            const matchedEntries = entries.filter(([, value]) => normalize(value).includes(query));
+            if (!matchedEntries.length) continue;
+
+            const preferredTitle = entries.find(([key]) => {
+              const normalizedKey = key.toLocaleLowerCase("id").replace(/[^a-z0-9]/g, "");
+              return normalizedKey.includes("nama") || normalizedKey.includes("label") || normalizedKey.includes("ruas") || normalizedKey.includes("jalan");
+            });
+            const titleEntry = preferredTitle || matchedEntries[0] || entries[0];
+            const title = titleEntry ? String(titleEntry[1]) : "Jalan Kota";
+            const subtitle = entries
+              .filter(([key]) => key !== titleEntry?.[0])
+              .slice(0, 3)
+              .map(([key, value]) => `${key.replace(/_/g, " ")}: ${String(value)}`)
+              .join(" • ");
+
+            // Hasil search memakai atribut garis, tetapi fitur yang disorot adalah poligonnya.
+            const matchingPolygon = findPolygonForLine(lineFeature as Feature, polygonData);
+            if (!matchingPolygon) {
+              console.warn("Poligon pasangan tidak ditemukan secara spasial untuk hasil jalan:", title);
+              continue;
+            }
+
+            results.push({
+              layerId: "jalan_kota_poligon",
+              layerLabel: "Jalan Kota",
+              section: "Jaringan Jalan",
+              title,
+              subtitle,
+              feature: matchingPolygon,
+              score: 200,
+            });
+          }
+          continue;
+        }
+
+        // Pencarian layer lain tetap memakai konfigurasi atribut sebelumnya.
         for (const feature of item.data.features) {
           const properties = (feature.properties || {}) as Record<string, unknown>;
-          // Ambil atribut tanpa sensitif terhadap kapitalisasi nama kolom.
           const getValue = (field: string) => {
             const key = Object.keys(properties).find(
               (candidate) => candidate.toLocaleLowerCase("id") === field.toLocaleLowerCase("id")
@@ -1198,8 +1311,6 @@ export default function MapClient() {
 
           const directNameMatch = normalize(nameValue).includes(query);
           const boundaryMatch = item.config.section === "Batas Administrasi";
-          // Prioritaskan fitur batas administrasi yang namanya cocok.
-          // Jalan yang cocok karena atribut wilayah tetap muncul setelah batasnya.
           const score = directNameMatch
             ? (boundaryMatch ? 300 : 200)
             : boundaryMatch ? 250 : 100;
@@ -1312,6 +1423,7 @@ export default function MapClient() {
       if (map.hasLayer(layer)) map.removeLayer(layer);
     });
     dataLayersRef.current = {};
+    jalanKotaGarisLayerRef.current = null;
 
     if (searchHighlightRef.current) {
       map.removeLayer(searchHighlightRef.current);
