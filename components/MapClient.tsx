@@ -84,7 +84,7 @@ const layerGroups: { title: string; ids: string[] }[] = [
   },
   {
     title: "Jaringan Jalan",
-    ids: ["jalan_kampung", "jalan_kota", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
+    ids: ["jalan_kampung", "jalan_kota_poligon", "jalan_lingkungan", "jalan_inspeksi", "jalur_pemandu", "jembatan", "rumija", "trotoar"],
   },
   {
     title: "Bangunan",
@@ -556,6 +556,8 @@ export default function MapClient() {
   const loadingLayersRef = useRef<Record<string, boolean>>({});
   const autoOpenedLayerRef = useRef<Record<string, boolean>>({});
   const searchDataCacheRef = useRef<Record<string, FeatureCollection>>({});
+  // Cache khusus data garis Jalan Kota sebagai sumber atribut.
+  const jalanKotaGarisRef = useRef<FeatureCollection | null>(null);
   const searchHighlightRef = useRef<Leaflet.Layer | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
