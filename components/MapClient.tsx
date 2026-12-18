@@ -16,7 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type * as Leaflet from "leaflet";
-import type { Feature, FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection, Position } from "geojson";
 import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
 
 import styles from "./MapClient.module.css";
@@ -412,21 +412,27 @@ const getGeometryType = (geojson: FeatureCollection): LegendGeometry => {
 
 // Mengambil koordinat garis untuk pencocokan spasial dengan poligon.
 const getLineCoordinates = (feature: Feature): [number, number][] => {
-  const coordinates = (feature.geometry as any)?.coordinates;
+  const coordinates = feature.geometry && "coordinates" in feature.geometry
+    ? feature.geometry.coordinates
+    : undefined;
   const output: [number, number][] = [];
-  const walk = (value: any) => {
+  const walk = (value: unknown): void => {
     if (!Array.isArray(value)) return;
-    if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+    if (
+      value.length >= 2 &&
+      typeof value[0] === "number" &&
+      typeof value[1] === "number"
+    ) {
       output.push([value[0], value[1]]);
       return;
     }
-    value.forEach(walk);
+    value.forEach((item: unknown) => walk(item));
   };
   walk(coordinates);
   return output;
 };
 
-const pointInRing = (point: [number, number], ring: number[][]): boolean => {
+const pointInRing = (point: [number, number], ring: Position[]): boolean => {
   const [x, y] = point;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -440,9 +446,9 @@ const pointInRing = (point: [number, number], ring: number[][]): boolean => {
 };
 
 const polygonContainsPoint = (polygon: Feature, point: [number, number]): boolean => {
-  const geometry = polygon.geometry as any;
+  const geometry = polygon.geometry;
   if (!geometry) return false;
-  const polygons: number[][][][] = geometry.type === "Polygon"
+  const polygons: Position[][][] = geometry.type === "Polygon"
     ? [geometry.coordinates]
     : geometry.type === "MultiPolygon"
       ? geometry.coordinates
