@@ -60,7 +60,7 @@ const SEARCH_LAYER_CONFIG = [
   { id: "batas_administrasi_kemantren", fields: ["nama", "kecamatan", "kemantren"], nameField: "nama", regionFields: ["kecamatan", "kemantren"], section: "Batas Administrasi" as const },
   { id: "batas_administrasi_kelurahan", fields: ["nama", "kelurahan", "kecamatan", "kemantren"], nameField: "nama", regionFields: ["kelurahan", "kecamatan", "kemantren"], section: "Batas Administrasi" as const },
   { id: "jalan_lingkungan", fields: ["nama_jalan", "kemantren", "kelurahan"], nameField: "nama_jalan", regionFields: ["kelurahan", "kemantren"], section: "Jaringan Jalan" as const },
-  { id: "jalan_kota", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"], section: "Jaringan Jalan" as const },
+  { id: "jalan_kota_poligon", fields: ["Label_Nama", "No_Ruas", "Kelurahan", "Kecamatan"], nameField: "Label_Nama", regionFields: ["No_Ruas", "Kelurahan", "Kecamatan"], section: "Jaringan Jalan" as const },
 ];
 
 const layerGroups: { title: string; ids: string[] }[] = [
@@ -253,6 +253,7 @@ const layerColors: Record<string, string> = {
   // JARINGAN JALAN
   jalan_kampung: "#B45309",
   jalan_kota: "#FF8A00",
+  jalan_kota_poligon: "#FF8A00",
   jalan_lingkungan: "#D4D4D8",
   jalan_inspeksi: "#FFD43B",
   jalur_pemandu: "#BEF264",
@@ -758,6 +759,126 @@ export default function MapClient() {
     return () => window.clearTimeout(timer);
   }, [sidebarOpen]);
 
+  // Memuat GeoJSON garis secara internal. Data ini tidak pernah ditambahkan ke Leaflet map.
+  const loadJalanKotaGaris = async (): Promise<FeatureCollection> => {
+    if (jalanKotaGarisRef.current) return jalanKotaGarisRef.current;
+
+    const garisAsset = r2LayerAssets.find(
+      (item) => item.id === "jalan_kota_garis" && item.format === "geojson"
+    );
+    if (!garisAsset) {
+      throw new Error("Asset jalan_kota_garis tidak ditemukan di r2LayerAssets.");
+    }
+
+    // trim() menghindari spasi tidak sengaja di akhir objectKey.
+    const garisUrl = getPublicR2ObjectUrl(garisAsset.objectKey.trim());
+    if (!garisUrl) throw new Error("URL data Jalan Kota Garis tidak tersedia.");
+
+    const response = await fetch(garisUrl);
+    if (!response.ok) {
+      throw new Error(`Gagal memuat Jalan Kota Garis: HTTP ${response.status}`);
+    }
+
+    const data = (await response.json()) as FeatureCollection;
+    jalanKotaGarisRef.current = data;
+    console.info(`Sumber atribut Jalan Kota Garis dimuat: ${data.features.length} fitur.`);
+    return data;
+  };
+
+  // Mengambil atribut garis berdasarkan kolom identitas/nilai yang sama pada poligon dan garis.
+  const getJalanKotaAttributes = (
+    polygonProperties: Record<string, unknown> | null | undefined
+  ): Record<string, unknown> | null | undefined => {
+    const garisData = jalanKotaGarisRef.current;
+    if (!garisData || !polygonProperties) return polygonProperties;
+
+    const normalizeKey = (key: string) =>
+      key.toLocaleLowerCase("id").replace(/[^a-z0-9]/g, "");
+    const normalizeValue = (value: unknown) =>
+      String(value ?? "").trim().toLocaleLowerCase("id");
+    const isUsable = (value: unknown) => {
+      const normalized = normalizeValue(value);
+      return normalized !== "" && normalized !== "-" && normalized !== "null" && normalized !== "undefined";
+    };
+    const preferredKeys = [
+      "idruas",
+      "noruas",
+      "koderuas",
+      "idjalan",
+      "kodejalan",
+      "labelnama",
+      "namaruas",
+      "namajalan",
+    ];
+
+    const lineFeatures = garisData.features.filter(
+      (feature) => feature.properties && typeof feature.properties === "object"
+    );
+    const polygonKeyByNormalized = new Map(
+      Object.keys(polygonProperties).map((key) => [normalizeKey(key), key])
+    );
+
+    // Prioritaskan kolom identitas ruas. Pasangan harus tunggal agar tidak salah mengambil ruas.
+    for (const preferredKey of preferredKeys) {
+      const polygonKey = polygonKeyByNormalized.get(preferredKey);
+      if (!polygonKey || !isUsable(polygonProperties[polygonKey])) continue;
+
+      const value = normalizeValue(polygonProperties[polygonKey]);
+      const matches = lineFeatures.filter((feature) => {
+        const properties = feature.properties as Record<string, unknown>;
+        const lineKey = Object.keys(properties).find(
+          (key) => normalizeKey(key) === preferredKey
+        );
+        return !!lineKey && isUsable(properties[lineKey]) &&
+          normalizeValue(properties[lineKey]) === value;
+      });
+
+      if (matches.length === 1) {
+        return matches[0].properties as Record<string, unknown>;
+      }
+    }
+
+    // Fallback untuk nama kolom lain yang sama di kedua GeoJSON.
+    const sharedKeys = Object.keys(polygonProperties)
+      .map((polygonKey) => ({ polygonKey, normalized: normalizeKey(polygonKey) }))
+      .filter(({ normalized, polygonKey }) =>
+        normalized.length > 0 && isUsable(polygonProperties[polygonKey]) &&
+        lineFeatures.some((feature) =>
+          Object.keys(feature.properties as Record<string, unknown>)
+            .some((key) => normalizeKey(key) === normalized)
+        )
+      );
+
+    if (!sharedKeys.length) return polygonProperties;
+
+    const scored = lineFeatures.map((feature) => {
+      const properties = feature.properties as Record<string, unknown>;
+      let score = 0;
+      for (const item of sharedKeys) {
+        const lineKey = Object.keys(properties).find(
+          (key) => normalizeKey(key) === item.normalized
+        );
+        if (lineKey && isUsable(properties[lineKey]) &&
+          normalizeValue(properties[lineKey]) === normalizeValue(polygonProperties[item.polygonKey])) {
+          score += preferredKeys.includes(item.normalized) ? 5 : 1;
+        }
+      }
+      return { feature, score };
+    }).filter((item) => item.score > 0);
+
+    scored.sort((a, b) => b.score - a.score);
+    if (!scored.length) return polygonProperties;
+
+    const bestScore = scored[0].score;
+    const bestMatches = scored.filter((item) => item.score === bestScore);
+    if (bestMatches.length !== 1) {
+      console.warn("Pasangan atribut Jalan Kota tidak unik; atribut poligon digunakan.");
+      return polygonProperties;
+    }
+
+    return bestMatches[0].feature.properties as Record<string, unknown>;
+  };
+
   const toggleLayer = async (id: string) => {
     const map = mapRef.current;
     const L = leafletRef.current;
@@ -770,6 +891,9 @@ export default function MapClient() {
       console.error("Peta atau Leaflet belum siap.");
       return;
     }
+
+    // Jalan Kota Garis hanya sumber atribut internal, bukan layer yang bisa ditampilkan.
+    if (id === "jalan_kota_garis") return;
 
     const existingLayer = dataLayersRef.current[id];
 
@@ -795,7 +919,7 @@ export default function MapClient() {
       return;
     }
 
-    const url = getPublicR2ObjectUrl(asset.objectKey);
+    const url = getPublicR2ObjectUrl(asset.objectKey.trim());
 
     if (!url) {
       console.error("NEXT_PUBLIC_R2_BASE_URL belum diatur.");
@@ -815,6 +939,11 @@ export default function MapClient() {
       }
 
       const geojson = (await response.json()) as FeatureCollection;
+
+      // Muat data garis sebagai sumber atribut saat layer poligon diaktifkan.
+      if (id === "jalan_kota_poligon") {
+        await loadJalanKotaGaris();
+      }
 
       if (!mapRef.current || mapRef.current !== map) return;
       setFeatureCounts((prev) => ({ ...prev, [id]: geojson.features.length }));
@@ -844,7 +973,14 @@ export default function MapClient() {
           }),
         onEachFeature: (feature, featureLayer) => {
           featureLayer.bindPopup(
-            createPopupContent(feature.properties, asset.label),
+            createPopupContent(
+              id === "jalan_kota_poligon"
+                ? getJalanKotaAttributes(
+                    feature.properties as Record<string, unknown> | null
+                  )
+                : feature.properties,
+              asset.label
+            ),
             {
               maxWidth: 360,
               minWidth: 220,
