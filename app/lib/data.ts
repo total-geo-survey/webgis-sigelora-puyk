@@ -80,9 +80,15 @@ export const r2LayerAssets: R2LayerAsset[] = [
     format: "geojson",
   },
   {
-    id: "jalan_kota",
-    label: "Jalan Kota",
-    objectKey: "gis/Jalan Kota.geojson",
+    id: "jalan_kota_garis",
+    label: "Jalan Kota (Garis)",
+    objectKey: "gis/Jalan Kota (Garis).geojson ",
+    format: "geojson",
+  },  
+  {
+    id: "jalan_kota_poligon",
+    label: "Jalan Kota (Poligon)",
+    objectKey: "gis/Jalan Kota (Poligon).geojson",
     format: "geojson",
   },  
   {
