@@ -509,6 +509,19 @@ export const r2LayerAssets: R2LayerAsset[] = [
     objectKey: "gis/Batas DAS KLHK.geojson",
     format: "geojson",
   },
+  {
+    id: "jaringan_persampahan",
+    label: "Jaringan Persampahan",
+    objectKey: "gis/Jaringan Persampahan.geojson",
+    format: "geojson",
+  },
+  {
+    id: "bank_sampah",
+    label: "Sebaran Bank Sampah",
+    objectKey: "gis/Sebaran Bank Sampah.geojson",
+    format: "geojson",
+  },
+
 
 
 
