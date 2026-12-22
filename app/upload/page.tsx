@@ -90,7 +90,7 @@ export default function UploadPage() {
       setResult({
         success: true,
         layerId: data.layer.id,
-        message: `${data.layer.label} berhasil diunggah ke Cloudflare R2.`,
+        message: `${data.layer.label} berhasil diunggah.`,
       });
       setFile(null);
       setName("");
@@ -166,7 +166,7 @@ export default function UploadPage() {
 
       setDocumentResult({
         success: true,
-        message: `${documentFile.name} berhasil diunggah ke Cloudflare R2.`,
+        message: `${documentFile.name} berhasil diunggah.`,
       });
       setDocumentFile(null);
       setDocumentTitle("");
@@ -199,7 +199,7 @@ export default function UploadPage() {
           <h1>Upload Data</h1>
           <p>
             Tambahkan data spasial dan dokumen pendukung SIGELORA. Data akan
-            disimpan di Cloudflare R2 sesuai jenisnya.
+            disimpan sesuai jenisnya.
           </p>
         </div>
 
@@ -504,7 +504,7 @@ export default function UploadPage() {
 
         <div className="upload-note">
           <strong>Catatan:</strong> Dokumen pendukung disimpan terpisah dari
-          data spasial, pada folder <code>dokumen/</code> di Cloudflare R2.
+          data spasial, pada folder <code>dokumen/</code> di Penyimpanan Tambahan.
           Dokumen yang berhasil diunggah akan tersedia di Katalog Dokumen.
         </div>
           </>
