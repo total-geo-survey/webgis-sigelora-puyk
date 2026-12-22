@@ -227,7 +227,7 @@ const layerColors: Record<string, string> = {
   geologi: "#00C2A8",
   das: "#38BDF8",
   jaringan_persampahan: "#1E293B",
-  bank_sampah: "#F8FAFC",
+  bank_sampah: "#FCBA03",
   
   // INFRASTRUKTUR PENDUKUNG
   hidran: "#DC2626",
