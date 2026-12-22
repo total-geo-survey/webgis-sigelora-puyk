@@ -223,9 +223,11 @@ const layerColors: Record<string, string> = {
   titik_halte: "#06B6D4",
   jalur_halte_trans: "#D946EF",
 
-  // SUNGAI
+  // lingkungan
   geologi: "#00C2A8",
   das: "#38BDF8",
+  jaringan_persampahan: "#1E293B",
+  bank_sampah: "#F8FAFC",
   
   // INFRASTRUKTUR PENDUKUNG
   hidran: "#DC2626",
