@@ -521,8 +521,18 @@ export const r2LayerAssets: R2LayerAsset[] = [
     objectKey: "gis/Sebaran Bank Sampah.geojson",
     format: "geojson",
   },
-
-
+    {
+    id: "matair",
+    label: "Status Mutu Mata Air",
+    objectKey: "gis/Status Mutu Mata Air .geojson",
+    format: "geojson",
+  },
+  {
+    id: "sungai_embung",
+    label: "Status Mutu Sungai dan Embung",
+    objectKey: "gis/Status Mutu Sungai dan Embung.geojson",
+    format: "geojson",
+  },
 
 
 ];
