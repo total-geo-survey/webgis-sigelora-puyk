@@ -522,7 +522,7 @@ export const r2LayerAssets: R2LayerAsset[] = [
     format: "geojson",
   },
     {
-    id: "matair",
+    id: "mataair",
     label: "Status Mutu Mata Air",
     objectKey: "gis/Status Mutu Mata Air .geojson",
     format: "geojson",
