@@ -152,7 +152,9 @@ const layerGroups: { title: string; ids: string[] }[] = [
       "geologi",
       "das",
       "jaringan_persampahan",
-      "bank_sampah"
+      "bank_sampah",
+      "mataair",
+      "sungai_embung",
     ],
   },
   {
@@ -228,6 +230,8 @@ const layerColors: Record<string, string> = {
   das: "#38BDF8",
   jaringan_persampahan: "#1E293B",
   bank_sampah: "#FCBA03",
+  mataair: "#00C2FF",
+  sungai_embung: "#005F73",
   
   // INFRASTRUKTUR PENDUKUNG
   hidran: "#DC2626",
