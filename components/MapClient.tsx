@@ -16,8 +16,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type * as Leaflet from "leaflet";
-import parseGeoraster from "georaster";
-import GeoRasterLayer from "georaster-layer-for-leaflet";
 import type { Feature, FeatureCollection, Position } from "geojson";
 import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
 
@@ -982,20 +980,29 @@ export default function MapClient() {
       // GeoTIFF dibaca sebagai raster dan ditambahkan langsung ke Leaflet.
       // Tidak menggunakan XYZ/tile server.
       if (asset.format === "tif") {
+        // Import library hanya di browser, bukan saat SSR.
+        const [georasterModule, geoRasterLayerModule] = await Promise.all([
+          import("georaster"),
+          import("georaster-layer-for-leaflet"),
+        ]);
+      
+        const parseGeoraster = georasterModule.default;
+        const GeoRasterLayer = geoRasterLayerModule.default;
+      
         const arrayBuffer = await response.arrayBuffer();
         const georaster = await parseGeoraster(arrayBuffer);
-
+      
         if (!mapRef.current || mapRef.current !== map) return;
-
+      
         const rasterLayer = new GeoRasterLayer({
           georaster,
           opacity: 0.85,
           resolution: 256,
         });
-
+      
         dataLayersRef.current[id] = rasterLayer;
         rasterLayer.addTo(map);
-
+      
         setEnabled((prev) => ({ ...prev, [id]: true }));
         console.log(`Raster berhasil dimuat: ${asset.label}`);
         return;
