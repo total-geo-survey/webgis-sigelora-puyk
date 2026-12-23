@@ -950,8 +950,8 @@ export default function MapClient() {
     if (loadingLayersRef.current[id]) return;
 
     const asset =
-      r2LayerAssets.find((item) => item.id === id && item.format === "geojson") ??
-      uploadedLayers.find((item) => item.id === id && item.format === "geojson");
+    r2LayerAssets.find((item) => item.id === id) ??
+    uploadedLayers.find((item) => item.id === id);
 
     if (!asset) {
       console.error("Data GeoJSON tidak ditemukan untuk ID:", id);
