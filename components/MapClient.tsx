@@ -28,6 +28,7 @@ type LayerItem = {
   id: string;
   label: string;
   color?: string;
+  format?: string;
 };
 
 type LayerGroup = {
@@ -374,6 +375,7 @@ const groups: LayerGroup[] = layerGroups.map((group) => ({
       {
         id: asset.id,
         label: asset.label,
+        format: asset.format,
         // Semua titik layer di sidebar menggunakan satu warna hijau.
         color: "#4F9D69",
       },
@@ -954,7 +956,7 @@ export default function MapClient() {
     uploadedLayers.find((item) => item.id === id);
 
     if (!asset) {
-      console.error("Data GeoJSON tidak ditemukan untuk ID:", id);
+      console.error("Asset layer tidak ditemukan untuk ID:", id);
       return;
     }
 
@@ -970,11 +972,33 @@ export default function MapClient() {
     setLoadingLayers((prev) => ({ ...prev, [id]: true }));
 
     try {
-      console.log("Memuat GeoJSON:", url);
+      console.log(`Memuat layer ${asset.format}:`, url);
 
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${asset.objectKey}`);
+      }
+
+      // GeoTIFF dibaca sebagai raster dan ditambahkan langsung ke Leaflet.
+      // Tidak menggunakan XYZ/tile server.
+      if (asset.format === "tif") {
+        const arrayBuffer = await response.arrayBuffer();
+        const georaster = await parseGeoraster(arrayBuffer);
+
+        if (!mapRef.current || mapRef.current !== map) return;
+
+        const rasterLayer = new GeoRasterLayer({
+          georaster,
+          opacity: 0.85,
+          resolution: 256,
+        });
+
+        dataLayersRef.current[id] = rasterLayer;
+        rasterLayer.addTo(map);
+
+        setEnabled((prev) => ({ ...prev, [id]: true }));
+        console.log(`Raster berhasil dimuat: ${asset.label}`);
+        return;
       }
 
       const geojson = (await response.json()) as FeatureCollection;
@@ -989,7 +1013,6 @@ export default function MapClient() {
 
       const geometryType = getGeometryType(geojson);
       const symbolStyle = getLayerSymbolStyle(id, geometryType);
-      const color = symbolStyle.color;
       setLegendGeometry((prev) => ({ ...prev, [id]: geometryType }));
 
       const layer = L.geoJSON(geojson, {
@@ -1477,7 +1500,7 @@ export default function MapClient() {
   const activeLegendItems = [
     ...groups.flatMap((group) =>
       group.items
-        .filter((item) => enabled[item.id])
+        .filter((item) => enabled[item.id] && item.format !== "tif")
         .map((item) => ({
           id: item.id,
           label: item.label,
