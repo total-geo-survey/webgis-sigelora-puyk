@@ -496,6 +496,18 @@ export const r2LayerAssets: R2LayerAsset[] = [
     format: "geojson",
   },
   {
+    id: "so2",
+    label: "Kualitas Udara SO₂ Tahun 2024",
+    objectKey: "gis/SO2_IDW_2024_Clip.tif",
+    format: "tif",
+  },
+  {
+    id: "no2",
+    label: "Kualitas Udara NO₂ Tahun 2024",
+    objectKey: "gis/NO2_IDW_2024_Clip.tif",
+    format: "tif",
+  },
+  {
     id: "geologi",
     label: "Geologi",
     objectKey: "gis/Geologi.geojson",
