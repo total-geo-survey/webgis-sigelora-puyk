@@ -16,6 +16,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type * as Leaflet from "leaflet";
+import parseGeoraster from "georaster";
+import GeoRasterLayer from "georaster-layer-for-leaflet";
 import type { Feature, FeatureCollection, Position } from "geojson";
 import { r2LayerAssets, getPublicR2ObjectUrl } from "../app/lib/data";
 
