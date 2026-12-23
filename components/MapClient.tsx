@@ -149,6 +149,8 @@ const layerGroups: { title: string; ids: string[] }[] = [
       "udara_2022",
       "udara_2023",
       "udara_2024",
+      "so2",
+      "no2",
       "geologi",
       "das",
       "jaringan_persampahan",
