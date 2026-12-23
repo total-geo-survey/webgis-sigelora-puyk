@@ -289,6 +289,8 @@ const layerColors: Record<string, string> = {
   udara_2022: "#26C6B8",
   udara_2023: "#00AFA0",
   udara_2024: "#008F83",
+
+  
   
   // SUNGAI
   titik_talud_sungai: "#00C2A8",
