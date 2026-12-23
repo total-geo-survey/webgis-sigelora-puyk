@@ -1,11 +1,9 @@
-
 export type R2LayerAsset = {
   id: string;
   label: string;
   objectKey: string;
-  format: "geojson" | "image" | "3d";
+  format: "geojson" | "image" | "3d" | "tif";
 };
-
 export const r2LayerAssets: R2LayerAsset[] = [
   {
     id: "batas_administrasi_kampung",
